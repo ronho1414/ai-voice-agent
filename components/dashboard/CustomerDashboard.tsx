@@ -15,6 +15,7 @@ import { CustomerAgentPanel, MANAGED_REFRESH_EVENT, NotificationBell } from "@/c
 import { MessageInboxPanel } from "@/components/messages/MessageInboxPanel";
 import type { MessageCounts } from "@/lib/platform/messages";
 import { WhatsAppInboxPanel, type WhatsAppCounts } from "@/components/whatsapp/WhatsAppInboxPanel";
+import { CustomerOverviewPanel } from "@/components/dashboard/CustomerOverviewPanel";
 
 type DashboardIconName = "overview" | "calls" | "appointments" | "messages" | "whatsapp" | "knowledge" | "profile" | "agent";
 type DashboardTab = DashboardIconName;
@@ -63,7 +64,14 @@ function DashboardIcon({ name, className = "h-5 w-5" }: { name: DashboardIconNam
       {name === "calls" && <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8 8.9a16 16 0 0 0 6 6l1.2-1.3a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.8 2.1Z"/>}
       {name === "appointments" && <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M9 15l2 2 4-4"/></>}
       {name === "messages" && <><path d="M4 5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H8l-4 3V7a2 2 0 0 1 2-2Z"/><path d="M8 10h8M8 14h5"/></>}
-      {name === "whatsapp" && <><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 20l1.1-5.1A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8.5 9.5c.3 1.8 2.2 3.7 4 4l1.1-.8c.3-.2.7-.2 1 0l1.2.7"/></>}
+      {name === "whatsapp" && (
+        <>
+          <path d="M3 21 4.9 15.3A9 9 0 1 1 8.3 18.7z" />
+          <path d="M9.1 10.1c.35 1.35 1.7 2.6 3.1 3" />
+          <path d="M8.6 9.2 9.7 10.4" />
+          <path d="M12.1 13 13.2 11.8" />
+        </>
+      )}
       {name === "knowledge" && <><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h7"/></>}
       {name === "profile" && <><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2"/></>}
       {name === "agent" && <><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 3v4M9 13h.01M15 13h.01M9 17h6"/><circle cx="12" cy="3" r="1"/></>}
@@ -160,9 +168,21 @@ export function CustomerDashboard() {
     setError("");
     try {
       if (tab === "overview") {
-        const res = await fetch("/api/platform/customer/overview", { cache: "no-store" });
+        const [res, convRes, apptRes] = await Promise.all([
+          fetch("/api/platform/customer/overview", { cache: "no-store" }),
+          fetch("/api/platform/customer/conversations", { cache: "no-store" }),
+          fetch("/api/platform/customer/appointments", { cache: "no-store" }),
+        ]);
         if (!res.ok) throw new Error("無法載入資料，請稍後重試；目前顯示並非最新數據。");
-        if (res.ok) setOverview(await res.json());
+        setOverview(await res.json());
+        if (convRes.ok) {
+          const body = await convRes.json();
+          setConversations(body.conversations || []);
+        }
+        if (apptRes.ok) {
+          const body = await apptRes.json();
+          setAppointments(body.appointments || []);
+        }
       }
       if (tab === "calls") {
         const res = await fetch("/api/platform/customer/conversations", { cache: "no-store" });
@@ -602,7 +622,7 @@ export function CustomerDashboard() {
                 }`}
               >
                 <span className="relative">
-                  <DashboardIcon name={item.id} className="h-[22px] w-[22px]" />
+                  <DashboardIcon name={item.id} className="h-[22px] w-[22px] shrink-0" />
                   {badge !== null && badge > 0 && (
                     <span className="absolute -right-2.5 -top-1.5 min-w-[14px] rounded-full bg-[#2563EB] px-1 text-center text-[9px] font-semibold leading-[14px] text-white">
                       {badge > 99 ? "99+" : badge}
@@ -649,7 +669,7 @@ export function CustomerDashboard() {
             </div>
           </div>
         </header>
-      <main className={tab === "whatsapp" ? "min-h-0 flex-1 overflow-hidden" : "min-h-0 flex-1 overflow-y-auto bg-white p-5"}>
+      <main className={tab === "whatsapp" ? "min-h-0 flex-1 overflow-hidden" : tab === "overview" ? "min-h-0 flex-1 overflow-y-auto bg-[#F7F8FA] p-4 sm:p-5" : "min-h-0 flex-1 overflow-y-auto bg-white p-5"}>
         {error && (
           <div className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
             {error}
@@ -663,84 +683,15 @@ export function CustomerDashboard() {
 
         {/* 1. OVERVIEW TAB */}
         {tab === "overview" && (
-          <div className="space-y-6">
-            <header>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                {overview?.organization.name}
-              </h1>
-              <p className="text-xs text-[#52525B] mt-1">
-                本月 AI 語音專員接待數據、預約概覽與通話總時長。
-              </p>
-            </header>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl">
-              <div className="p-5 rounded-2xl bg-white border border-[#E4E4E7] shadow-stripe-sm">
-                <DashboardIcon name="calls" className="h-5 w-5 text-[#09090B]" />
-                <div className="mt-2 text-3xl font-extrabold text-[#09090B]">
-                  {overview?.monthlyConversations ?? "—"}
-                </div>
-                <div className="mt-1 text-xs text-[#71717A]">本月接待通話</div>
-              </div>
-
-              <div className="p-5 rounded-2xl bg-white border border-[#E4E4E7] shadow-stripe-sm">
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 text-[#09090B]" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                <div className="mt-2 text-3xl font-extrabold text-[#09090B]">
-                  {overview?.totalCallMinutes ?? "—"}
-                </div>
-                <div className="mt-1 text-xs text-[#71717A]">本月通話分鐘</div>
-              </div>
-
-              <div className="p-5 rounded-2xl bg-white border border-[#E4E4E7] shadow-stripe-sm">
-                <DashboardIcon name="appointments" className="h-5 w-5 text-[#09090B]" />
-                <div className="mt-2 text-3xl font-extrabold text-[#09090B]">
-                  {overview?.totalAppointments ?? "—"}
-                </div>
-                <div className="mt-1 text-xs text-[#71717A]">預約請求（{overview?.pendingAppointments ?? "—"} 項待確認）</div>
-              </div>
-
-              <div className="p-5 rounded-2xl bg-white border border-[#E4E4E7] shadow-stripe-sm">
-                <DashboardIcon name="agent" className="h-5 w-5 text-[#09090B]" />
-                <div className="mt-2 text-2xl font-extrabold text-[#09090B]">
-                  {overview?.agentStatus === "active"
-                    ? "已啟用"
-                    : overview?.agentStatus === "inactive" ? "已暫停" : "尚待設定"}
-                </div>
-                <div className="mt-1 text-xs text-[#71717A] truncate">
-                  {overview?.agentName || "AI 專員"}
-                </div>
-              </div>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-white border border-[#E4E4E7] shadow-stripe-sm">
-              <h2 className="text-base font-extrabold mb-3">日常操作快捷入口</h2>
-              <div className="grid sm:grid-cols-3 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setTab("appointments")}
-                  className="p-4 rounded-xl border border-[#E4E4E7] hover:border-[#09090B] bg-[#FAFAFA] text-left transition-colors"
-                >
-                  <div className="font-extrabold text-xs">處理預約通知 →</div>
-                  <div className="text-[11px] text-[#52525B] mt-1">查看並確認顧客留下的預約資料</div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTab("calls")}
-                  className="p-4 rounded-xl border border-[#E4E4E7] hover:border-[#09090B] bg-[#FAFAFA] text-left transition-colors"
-                >
-                  <div className="font-extrabold text-xs">檢閱通話詳情 →</div>
-                  <div className="text-[11px] text-[#52525B] mt-1">查閱顧客提問內容及 AI 對答紀錄</div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTab("profile")}
-                  className="p-4 rounded-xl border border-[#E4E4E7] hover:border-[#09090B] bg-[#FAFAFA] text-left transition-colors"
-                >
-                  <div className="font-extrabold text-xs">更新營業時間 →</div>
-                  <div className="text-[11px] text-[#52525B] mt-1">確保 AI 專員向顧客解答最新時間</div>
-                </button>
-              </div>
-            </div>
-          </div>
+          <CustomerOverviewPanel
+            overview={overview}
+            conversations={conversations}
+            appointments={appointments}
+            onAppointments={() => setTab("appointments")}
+            onCalls={() => setTab("calls")}
+            onKnowledge={() => setTab("knowledge")}
+            onAgent={() => setTab("agent")}
+          />
         )}
 
         {/* 2. CALL HISTORY TAB */}
