@@ -56,24 +56,6 @@ function readOptionalTranscript(conversation: Conversation): ConversationTranscr
   return turns.length > 0 ? turns : undefined;
 }
 
-function WhatsAppRailMark() {
-  // The source mark is 45×43 with a 28×28 green circle at (13, 8). Scale that square evenly into 22px.
-  const scale = 22 / 28;
-  return (
-    <span className="relative block h-[22px] w-[22px] shrink-0 overflow-hidden" aria-hidden="true">
-      <Image
-        src="/prototype/whatsapp-mark.png"
-        alt=""
-        width={45}
-        height={43}
-        unoptimized
-        className="absolute max-w-none"
-        style={{ width: 45 * scale, height: 43 * scale, left: -13 * scale, top: -8 * scale }}
-      />
-    </span>
-  );
-}
-
 function DashboardIcon({ name, className = "h-5 w-5" }: { name: DashboardIconName; className?: string }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   return (
@@ -82,7 +64,14 @@ function DashboardIcon({ name, className = "h-5 w-5" }: { name: DashboardIconNam
       {name === "calls" && <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8 8.9a16 16 0 0 0 6 6l1.2-1.3a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.8 2.1Z"/>}
       {name === "appointments" && <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M9 15l2 2 4-4"/></>}
       {name === "messages" && <><path d="M4 5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H8l-4 3V7a2 2 0 0 1 2-2Z"/><path d="M8 10h8M8 14h5"/></>}
-      {name === "whatsapp" && null}
+      {name === "whatsapp" && (
+        <>
+          <path d="M3 21 4.9 15.3A9 9 0 1 1 8.3 18.7z" />
+          <path d="M9.1 10.1c.35 1.35 1.7 2.6 3.1 3" />
+          <path d="M8.6 9.2 9.7 10.4" />
+          <path d="M12.1 13 13.2 11.8" />
+        </>
+      )}
       {name === "knowledge" && <><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h7"/></>}
       {name === "profile" && <><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2"/></>}
       {name === "agent" && <><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 3v4M9 13h.01M15 13h.01M9 17h6"/><circle cx="12" cy="3" r="1"/></>}
@@ -624,7 +613,7 @@ export function CustomerDashboard() {
                 }`}
               >
                 <span className="relative">
-                  {item.id === "whatsapp" ? <WhatsAppRailMark /> : <DashboardIcon name={item.id} className="h-[22px] w-[22px] shrink-0" />}
+                  <DashboardIcon name={item.id} className="h-[22px] w-[22px] shrink-0" />
                   {badge !== null && badge > 0 && (
                     <span className="absolute -right-2.5 -top-1.5 min-w-[14px] rounded-full bg-[#2563EB] px-1 text-center text-[9px] font-semibold leading-[14px] text-white">
                       {badge > 99 ? "99+" : badge}
