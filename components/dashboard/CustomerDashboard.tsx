@@ -490,33 +490,36 @@ export function CustomerDashboard() {
   // Customer Login Form
   if (!authenticated) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-[#FAFAFA] p-4 text-[#09090B]">
-        <div className="w-full max-w-md bg-white border border-[#E4E4E7] rounded-3xl p-8 shadow-stripe-md">
-          <div className="flex items-center gap-2 mb-6">
-            <span className="w-8 h-8 rounded-lg bg-[#09090B] text-white flex items-center justify-center font-extrabold text-sm">
-              O
-            </span>
-            <span className="font-extrabold text-lg tracking-tight">Orai Service</span>
-          </div>
+      <main className="flex min-h-screen items-center justify-center bg-[#F0F3F8] p-4 text-[13px] text-[#20293B]">
+        <div className="w-full max-w-md rounded-md border border-[#E0E4EB] bg-white p-6">
+          <Image
+            src="/prototype/logo-dark-bg.png"
+            alt="orai"
+            width={2400}
+            height={1130}
+            priority
+            unoptimized
+            className="mb-5 h-9 w-auto"
+          />
 
-          <h1 className="text-2xl font-extrabold tracking-tight">商戶管理登入</h1>
-          <p className="mt-1.5 text-xs text-[#52525B]">
+          <h1 className="text-[15px] font-semibold">商戶管理登入</h1>
+          <p className="mt-1 text-[12px] leading-5 text-[#657084]">
             專為香港美容美甲、診所及中小企商戶打造的 AI 智能前台儀表板。
           </p>
 
-          <div className="mt-4 p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-xs leading-relaxed">
+          <div className="mt-4 rounded-md border border-[#E0E4EB] bg-[#F7F8FA] p-3 text-[12px] leading-5 text-[#657084]">
             使用 Orai 管理員為你建立嘅 Supabase Auth 電郵及密碼登入。帳戶必須已綁定有效商戶權限。
           </div>
 
           {error && (
-            <div className="mt-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+            <div className="mt-4 rounded-md border border-rose-200 bg-rose-50 p-3 text-[12px] font-medium text-rose-700">
               {error}
             </div>
           )}
 
-          <form onSubmit={handleLogin} className="mt-6 space-y-4">
+          <form onSubmit={handleLogin} className="mt-5 space-y-3">
             <div>
-              <label className="block text-xs font-bold text-[#52525B] uppercase mb-1.5" htmlFor="cust-email">
+              <label className="mb-1 block text-[12px] text-[#657084]" htmlFor="cust-email">
                 登入電郵
               </label>
               <input
@@ -526,12 +529,12 @@ export function CustomerDashboard() {
                 placeholder="name@business.hk"
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] text-sm focus:outline-none focus:border-[#09090B]"
+                className="w-full rounded-md border border-[#E0E4EB] bg-white px-3 py-2 text-[13px] text-[#20293B] outline-none focus:border-[#2563EB]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#52525B] uppercase mb-1.5" htmlFor="cust-pwd">
+              <label className="mb-1 block text-[12px] text-[#657084]" htmlFor="cust-pwd">
                 登入密碼 / 存取碼
               </label>
               <input
@@ -540,21 +543,21 @@ export function CustomerDashboard() {
                 value={loginPassword}
                 onChange={(e) => setLoginPassword(e.target.value)}
                 placeholder="請輸入密碼"
-                className="w-full px-4 py-3 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] text-sm focus:outline-none focus:border-[#09090B]"
+                className="w-full rounded-md border border-[#E0E4EB] bg-white px-3 py-2 text-[13px] text-[#20293B] outline-none focus:border-[#2563EB]"
               />
             </div>
 
             <button
               type="submit"
               disabled={busy === "login"}
-              className="w-full py-3 rounded-xl bg-[#09090B] hover:bg-[#27272A] text-white font-bold text-sm transition-colors disabled:opacity-50"
+              className="w-full rounded-md bg-[#2563EB] py-2 text-[13px] font-medium text-white hover:bg-[#1D4FD7] disabled:opacity-50"
             >
               {busy === "login" ? "登入中…" : "進入商戶儀表板"}
             </button>
           </form>
 
-          <div className="mt-6 pt-4 border-t border-[#E4E4E7] text-center">
-            <a href="/admin" className="text-xs font-semibold text-[#52525B] hover:underline">
+          <div className="mt-5 border-t border-[#E0E4EB] pt-3 text-center">
+            <a href="/admin" className="text-[12px] text-[#2563EB] hover:underline">
               總管理員入口（Orai Admin）→
             </a>
           </div>
