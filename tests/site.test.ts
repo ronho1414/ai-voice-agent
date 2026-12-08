@@ -354,6 +354,23 @@ test('homepage ElevenLabs client tools attach, preserve existing tools, and dele
   );
 });
 
+test('booking tool offers contact handoff without claiming a submission', async () => {
+  const navigation: unknown[] = [];
+  const doc = {
+    getElementById: (id: string) => id === 'demo-contact-options' ? {} : null,
+  } as unknown as Document;
+  const win = {
+    setTimeout: (fn: () => void) => { fn(); return 1; },
+    navigateToPage: (...args: unknown[]) => navigation.push(args),
+  } as unknown as OraiWindow;
+  installHomepageActionHandlers(doc, win);
+  const result = JSON.parse(String(await win.fillBookingForm!({ companyName: 'Example' })));
+  assert.deepEqual(navigation, [['home', { sectionId: 'demo-booking-form' }]]);
+  assert.equal(result.status, 'manual_contact_required');
+  assert.equal(result.submitted, false);
+  assert.match(result.guidance, /WhatsApp.*電郵/);
+});
+
 test('audit regressions: client-config fails closed, tool handlers validate targets & inputs, and addon banner stays synced', async () => {
   const { GET: clientConfigGet } = await import('../app/api/client-config/route');
   const {

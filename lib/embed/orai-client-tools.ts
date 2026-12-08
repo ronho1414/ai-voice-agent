@@ -425,6 +425,14 @@ export function installHomepageActionHandlers(doc: Document, win: OraiWindow): v
       const phoneEl = doc.getElementById("contact-phone");
       const websiteEl = doc.getElementById("website-url");
       if (!companyEl && !personEl && !phoneEl && !websiteEl) {
+        if (doc.getElementById("demo-contact-options")) {
+          return JSON.stringify({
+            ok: true,
+            status: "manual_contact_required",
+            submitted: false,
+            guidance: "已開啟聯絡選項。請客人透過 WhatsApp 或電郵親自傳送公司網址；申請尚未送出。",
+          });
+        }
         return JSON.stringify({
           ok: false,
           reason: "form_elements_missing",

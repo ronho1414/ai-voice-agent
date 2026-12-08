@@ -75,7 +75,7 @@ export function HomeLower() {
         <header><h2>用你嘅網站，<br/>試聽 Orai 點答</h2>
         <p>喺 WhatsApp 加上你嘅公司網址，再撳傳送。我哋收到訊息後會同你夾時間，或者安排語音試聽。</p></header>
         <div className="story-frame">
-          <div className="story-form flex flex-col items-start gap-3">
+          <div id="demo-contact-options" className="story-form flex flex-col items-start gap-3">
             <a className="story-action" href={demoLink} target="_blank" rel="noopener noreferrer">用 WhatsApp 預約免費 Demo <span aria-hidden="true">↗</span></a>
             <a className="inline-flex min-h-11 items-center underline underline-offset-4" href={sampleLink} target="_blank" rel="noopener noreferrer">索取語音試聽</a>
             <a className="inline-flex min-h-11 items-center underline underline-offset-4" href={emailLink}>用電郵預約</a>
