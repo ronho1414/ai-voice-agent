@@ -20,7 +20,7 @@ import {
   synthesizeAgentVoiceNote,
   transcribeWhatsAppVoiceNote,
   uploadWhatsAppVoiceNote,
-  voiceFailureMessage,
+  voiceRetryReply,
   type VoiceTranscriptResult,
 } from "./whatsapp-voice";
 
@@ -375,7 +375,6 @@ export async function processPendingWhatsAppJobs(
     const agentLanguageMode = typeof claimed.agent_language_mode === "string" ? claimed.agent_language_mode : "";
 
     const turnStarted = Date.now();
-    let aiResult: GenerateElevenLabsTextReplyResult;
     try {
       const creds = await resolveChannelCredentials(channel, options.readChannelSecrets);
       if (!creds.accessToken) {
@@ -408,7 +407,7 @@ export async function processPendingWhatsAppJobs(
         });
         if (!transcribed.ok) {
           voiceBlocked = transcribed;
-          break;
+          continue;
         }
         const messageId = typeof message.id === "string" ? message.id : "";
         if (!transcribed.skipped && messageId) {
@@ -421,7 +420,7 @@ export async function processPendingWhatsAppJobs(
           });
           if (!saved.ok) {
             voiceBlocked = { ok: false, reason: "persist_failed" };
-            break;
+            continue;
           }
           unhandledTexts.push(saved.transcript);
         } else {
@@ -431,14 +430,9 @@ export async function processPendingWhatsAppJobs(
         if (transcribed.language) sttLanguage = transcribed.language;
       }
       const sttMs = Date.now() - sttStarted;
-      if (voiceBlocked && !voiceBlocked.ok) {
-        await failJobFn(jobId, "failed", voiceFailureMessage(voiceBlocked.reason));
-        summary.failed += 1;
-        continue;
-      }
-
+      const sttFailure = voiceBlocked && !voiceBlocked.ok ? voiceBlocked.reason : null;
       const agentStarted = Date.now();
-      aiResult = await generateReplyFn({
+      const aiResult = unhandledTexts.length === 0 ? null : await generateReplyFn({
         agentId: elevenlabsAgentId,
         conversationHistory: historyTurns,
         unhandledCustomerMessages: unhandledTexts,
@@ -451,7 +445,9 @@ export async function processPendingWhatsAppJobs(
       });
       const agentMs = Date.now() - agentStarted;
 
-      const cleanReply = aiResult.replyText.trim().slice(0, 4096);
+      const retryReply = sttFailure ? voiceRetryReply(agentLanguageMode) : "";
+      const usefulReply = aiResult?.replyText.trim().slice(0, 4096 - retryReply.length - (retryReply ? 2 : 0));
+      const cleanReply = [usefulReply, retryReply].filter(Boolean).join("\n\n");
       if (!cleanReply) {
         await failJobFn(jobId, "skipped", "Empty reply from ElevenLabs text agent");
         continue;
@@ -463,7 +459,7 @@ export async function processPendingWhatsAppJobs(
       let ttsModel = "";
       let ttsFallback = false;
       const ttsStarted = Date.now();
-      if (replyKind === "voice") {
+      if (!sttFailure && replyKind === "voice") {
         const spoken = await synthesizeFn({
           agentId: elevenlabsAgentId,
           text: cleanReply,
@@ -495,7 +491,8 @@ export async function processPendingWhatsAppJobs(
         stt_language: sttLanguage,
         tts_characters: ttsCharacters,
         tts_model: ttsModel || null,
-        agent_text_turns: 1,
+        agent_text_turns: aiResult ? 1 : 0,
+        stt_failure: sttFailure,
         tts_fallback: ttsFallback,
       };
 
@@ -510,10 +507,10 @@ export async function processPendingWhatsAppJobs(
         media_metadata: outboundType === "audio" ? { voice: true, mime_type: "audio/ogg" } : {},
         idempotency_key: idempotencyKey,
         payload_hash: payloadHash,
-        elevenlabs_conversation_id: aiResult.elevenlabsConversationId || "",
+        elevenlabs_conversation_id: aiResult?.elevenlabsConversationId || "",
         metadata: {
           elevenlabs_agent_id: elevenlabsAgentId,
-          elevenlabs_conversation_id: aiResult.elevenlabsConversationId || null,
+          elevenlabs_conversation_id: aiResult?.elevenlabsConversationId || null,
           source: "orai_whatsapp_ai_worker",
           delivery: outboundType === "audio" ? "voice" : "text",
           usage,

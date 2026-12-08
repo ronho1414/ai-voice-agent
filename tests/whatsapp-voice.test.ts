@@ -7,8 +7,31 @@ import {
   MAX_WHATSAPP_VOICE_BYTES,
   scribeLanguageForAgent,
   synthesizeAgentVoiceNote,
+  transcribeWhatsAppVoiceNote,
   uploadWhatsAppVoiceNote,
 } from "../lib/platform/whatsapp-voice";
+
+test("an empty Scribe response tries the fallback model before giving up", async () => {
+  const models: string[] = [];
+  const result = await transcribeWhatsAppVoiceNote({
+    organizationId: "test-org",
+    message: { id: "test-message", media_metadata: { media_id: "test-media" } },
+    accessToken: "test-token",
+    graphVersion: "v25.0",
+    agentLanguageMode: "cantonese",
+    apiKey: "test-key",
+    fetchImpl: async (input, init) => {
+      const url = String(input);
+      if (url.includes("graph.facebook.com")) return Response.json({ url: "https://media.example/voice.ogg" });
+      if (url.includes("media.example")) return new Response("mock audio bytes");
+      assert.ok(init?.body instanceof FormData);
+      models.push(String(init.body.get("model_id")));
+      return Response.json({ text: "  " });
+    },
+  });
+  assert.deepEqual(models, ["scribe_v2", "scribe_v1"]);
+  assert.deepEqual(result, { ok: false, reason: "empty" });
+});
 
 function monoVoiceNote(channels = 1): Uint8Array {
   const bytes = new Uint8Array(64);

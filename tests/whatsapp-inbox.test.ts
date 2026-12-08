@@ -1076,6 +1076,28 @@ test("voice notes transcribe once, reply with a WhatsApp voice message, and keep
   assert.equal(otherTenant.status, 404);
 });
 
+test("unreadable voice notes get one honest text reply without running the agent or TTS", async () => {
+  const convId = await inboundVoice("85290000029", "wamid.voice.unreadable");
+  metaGraphCalls = [];
+  const options: Parameters<typeof processPendingWhatsAppJobs>[0] = {
+    conversationId: convId,
+    transcribeVoice: async () => ({ ok: false, reason: "empty" }),
+    generateReply: async () => assert.fail("An empty transcript must not reach the agent"),
+    synthesizeVoice: async () => assert.fail("The retry prompt should be text"),
+  };
+  assert.equal((await processPendingWhatsAppJobs(options)).sent, 1);
+  assert.equal((await processPendingWhatsAppJobs(options)).sent, 0);
+  assert.equal(metaGraphCalls.length, 1);
+  assert.equal(metaGraphCalls[0].body.type, "text");
+  const { rows } = await db.query<{ body_text: string; metadata: { usage: { stt_failure: string; agent_text_turns: number } } }>(
+    "select body_text, metadata from public.whatsapp_messages where whatsapp_conversation_id = $1 and direction = 'outbound'",
+    [convId],
+  );
+  assert.match(rows[0].body_text, /再次|再錄|resend/);
+  assert.equal(rows[0].metadata.usage.stt_failure, "empty");
+  assert.equal(rows[0].metadata.usage.agent_text_turns, 0);
+});
+
 test("reply preference, TTS failure, takeover recheck, and transcript reuse stay fail-closed", async () => {
   await db.query(`update public.whatsapp_channels set reply_preference = 'text' where phone_number_id = $1`, [
     hkOraiPhoneId,

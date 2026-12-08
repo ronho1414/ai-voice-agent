@@ -46,18 +46,11 @@ export function scribeLanguageForAgent(languageMode: string): ScribeLanguage | n
   }
 }
 
-export function voiceFailureMessage(reason: VoiceTranscriptFailure): string {
-  switch (reason) {
-    case "too_large":
-      return "Voice note exceeds the 8 MB limit";
-    case "download_failed":
-      return "Could not download the WhatsApp voice note";
-    case "empty":
-      return "Voice note transcript was empty";
-    case "persist_failed":
-      return "Could not store the voice transcript";
-    default:
-      return "Voice note transcription failed";
+export function voiceRetryReply(languageMode: string): string {
+  switch (languageMode) {
+    case "english": return "I couldn’t read that voice message. Please resend it or type your message.";
+    case "mandarin": return "我没能识别这条语音，请重发语音或改用文字。";
+    default: return "我未能聽清楚呢段語音，可以再錄一次，或者打字話我知嗎？";
   }
 }
 
@@ -214,6 +207,7 @@ export async function transcribeWhatsAppVoiceNote(input: {
   if (!apiKey) return { ok: false, reason: "stt_failed" };
   const language = scribeLanguageForAgent(input.agentLanguageMode);
   let parsed: { text: string; language: string | null; audioSeconds: number | null } | null = null;
+  let receivedEmptyTranscript = false;
   for (const modelId of SCRIBE_MODELS) {
     const form = new FormData();
     form.set("model_id", modelId);
@@ -233,10 +227,14 @@ export async function transcribeWhatsAppVoiceNote(input: {
       continue;
     }
     if (!response.ok) continue;
-    parsed = readScribePayload(await response.json().catch(() => null));
-    if (parsed) break;
+    const candidate = readScribePayload(await response.json().catch(() => null));
+    if (candidate?.text) {
+      parsed = candidate;
+      break;
+    }
+    if (candidate) receivedEmptyTranscript = true;
   }
-  if (!parsed || !parsed.text) return { ok: false, reason: "empty" };
+  if (!parsed) return { ok: false, reason: receivedEmptyTranscript ? "empty" : "stt_failed" };
 
   const saved = await voiceRpc("record_whatsapp_voice_transcript", {
     message_id: messageId,
