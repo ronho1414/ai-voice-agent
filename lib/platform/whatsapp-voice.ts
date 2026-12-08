@@ -293,7 +293,7 @@ export async function synthesizeAgentVoiceNote(input: {
   apiKey?: string;
 }): Promise<{ ok: true; audio: Uint8Array; characters: number; modelId: string } | { ok: false }> {
   const text = input.text.trim();
-  const apiKey = (input.apiKey ?? process.env.ELEVENLABS_API_KEY ?? "").trim();
+  const apiKey = input.apiKey?.trim() || process.env.WHATSAPP_TTS_API_KEY?.trim() || process.env.ELEVENLABS_API_KEY?.trim();
   if (!text || !input.agentId || !apiKey) return { ok: false };
   const fetchFn = input.fetchImpl ?? fetch;
   let voice: { voiceId: string; modelId: string } | null = null;
@@ -305,7 +305,10 @@ export async function synthesizeAgentVoiceNote(input: {
         signal: AbortSignal.timeout(15_000),
       },
     );
-    if (!agentRes.ok) return { ok: false };
+    if (!agentRes.ok) {
+      console.warn("whatsapp_voice_agent_lookup_rejected", { status: agentRes.status });
+      return { ok: false };
+    }
     voice = readAgentVoice(await agentRes.json().catch(() => null));
   } catch {
     return { ok: false };
@@ -326,9 +329,15 @@ export async function synthesizeAgentVoiceNote(input: {
         signal: AbortSignal.timeout(30_000),
       },
     );
-    if (!speechRes.ok) return { ok: false };
+    if (!speechRes.ok) {
+      console.warn("whatsapp_voice_tts_rejected", { status: speechRes.status });
+      return { ok: false };
+    }
     const bytes = await readCappedBytes(speechRes);
-    if (bytes === "too_large" || !isWhatsAppVoiceNote(bytes)) return { ok: false };
+    if (bytes === "too_large" || !isWhatsAppVoiceNote(bytes)) {
+      console.warn("whatsapp_voice_tts_invalid_audio");
+      return { ok: false };
+    }
     return { ok: true, audio: bytes, characters: text.length, modelId: voice.modelId };
   } catch {
     return { ok: false };
