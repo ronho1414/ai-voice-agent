@@ -189,7 +189,9 @@ export async function transcribeWhatsAppVoiceNote(input: {
     }
     const downloadUrl = typeof meta.url === "string" ? meta.url : "";
     if (!downloadUrl.startsWith("https://")) return { ok: false, reason: "download_failed" };
-    if (typeof meta.mime_type === "string" && meta.mime_type.trim()) contentType = meta.mime_type.trim().slice(0, 128);
+    if (typeof meta.mime_type === "string") {
+      contentType = meta.mime_type.split(";", 1)[0].trim().toLowerCase() || contentType;
+    }
     const binRes = await fetchFn(downloadUrl, {
       headers: { Authorization: `Bearer ${input.accessToken}` },
       signal: AbortSignal.timeout(20_000),
@@ -203,8 +205,11 @@ export async function transcribeWhatsAppVoiceNote(input: {
     return { ok: false, reason: "download_failed" };
   }
 
-  const apiKey = (input.apiKey ?? process.env.ELEVENLABS_API_KEY ?? "").trim();
-  if (!apiKey) return { ok: false, reason: "stt_failed" };
+  const apiKey = input.apiKey?.trim() || process.env.WHATSAPP_SCRIBE_API_KEY?.trim() || process.env.ELEVENLABS_API_KEY?.trim();
+  if (!apiKey) {
+    console.warn("whatsapp_voice_scribe_not_configured");
+    return { ok: false, reason: "stt_failed" };
+  }
   const language = scribeLanguageForAgent(input.agentLanguageMode);
   let parsed: { text: string; language: string | null; audioSeconds: number | null } | null = null;
   let receivedEmptyTranscript = false;
@@ -224,10 +229,18 @@ export async function transcribeWhatsAppVoiceNote(input: {
         signal: AbortSignal.timeout(30_000),
       });
     } catch {
+      console.warn("whatsapp_voice_scribe_transport_failed", { modelId });
       continue;
     }
-    if (!response.ok) continue;
-    const candidate = readScribePayload(await response.json().catch(() => null));
+    const payload: unknown = await response.json().catch(() => null);
+    if (!response.ok) {
+      const detail = readRecord(readRecord(payload)?.detail);
+      const code = typeof detail?.status === "string" && /^[a-z0-9_]{1,48}$/i.test(detail.status) ? detail.status : null;
+      console.warn("whatsapp_voice_scribe_rejected", { modelId, status: response.status, code });
+      continue;
+    }
+    const candidate = readScribePayload(payload);
+    if (!candidate) console.warn("whatsapp_voice_scribe_invalid_response", { modelId });
     if (candidate?.text) {
       parsed = candidate;
       break;

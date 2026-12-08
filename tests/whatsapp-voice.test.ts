@@ -22,9 +22,10 @@ test("an empty Scribe response tries the fallback model before giving up", async
     apiKey: "test-key",
     fetchImpl: async (input, init) => {
       const url = String(input);
-      if (url.includes("graph.facebook.com")) return Response.json({ url: "https://media.example/voice.ogg" });
+      if (url.includes("graph.facebook.com")) return Response.json({ url: "https://media.example/voice.ogg", mime_type: "audio/ogg; codecs=opus" });
       if (url.includes("media.example")) return new Response("mock audio bytes");
       assert.ok(init?.body instanceof FormData);
+      assert.equal((init.body.get("file") as File).type, "audio/ogg");
       models.push(String(init.body.get("model_id")));
       return Response.json({ text: "  " });
     },
