@@ -12,9 +12,7 @@ type Wrapped = ((...args: never[]) => unknown) & { __oraiWrapped?: boolean };
 
 declare global {
   interface Window {
-    handleLeadSubmit?: (event: Event) => void;
     handleVoiceDemoTrigger?: () => void;
-    resetLeadForm?: () => void;
     activateFeatureAccordion?: (index: number) => void;
     selectIndustryShowcase?: (index: number) => void;
     toggleFaqItem?: (index: number) => void;
@@ -23,16 +21,11 @@ declare global {
 }
 
 const PAGE_IDS = ["home", "advantages", "pricing", "about"] as const;
-const REQUIRED_FIELDS = ["company-name", "contact-person", "contact-phone", "website-url"] as const;
-const SUBMIT_LABEL = "預約免費 15 分鐘專屬 Demo";
 
 type Timeline = ReturnType<Gsap["timeline"]>;
-type Tween = ReturnType<Gsap["to"]>;
 
 let reduceMotion = false;
 let observer: IntersectionObserver | null = null;
-let leadTimeline: Timeline | null = null;
-let spinTween: Tween | null = null;
 let callTimer = 0;
 let heroChatTimeline: Timeline | null = null;
 
@@ -243,135 +236,6 @@ function spawnRipple(gsap: Gsap, button: HTMLElement, event: MouseEvent): void {
   );
 }
 
-function shakeInvalid(gsap: Gsap, fields: HTMLInputElement[]): void {
-  fields.forEach((invalidEl) => {
-    invalidEl.classList.add("border-rose-500");
-    invalidEl.setAttribute("aria-invalid", "true");
-    if (reduceMotion) return;
-    gsap.fromTo(
-      invalidEl,
-      { x: -8 },
-      { x: 8, duration: 0.07, repeat: 5, yoyo: true, ease: "power1.inOut", clearProps: "x" },
-    );
-  });
-  const first = fields[0];
-  if (!first) return;
-  first.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
-  first.focus({ preventScroll: true });
-}
-
-function restoreSubmitButton(): void {
-  const button = document.getElementById("lead-submit-btn");
-  const label = button?.querySelector(".lead-submit-label");
-  if (label) label.textContent = SUBMIT_LABEL;
-  if (button instanceof HTMLButtonElement) {
-    button.disabled = false;
-    delete button.dataset.busy;
-  }
-  markDemoButtons();
-}
-
-function setLoading(gsap: Gsap, label: HTMLElement): void {
-  spinTween?.kill();
-  label.innerHTML =
-    '<span class="inline-flex items-center justify-center gap-2"><svg class="lead-spinner h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="18 34"></circle></svg>正在傳送預約資料...</span>';
-  const spinner = label.querySelector(".lead-spinner");
-  if (!spinner || reduceMotion) return;
-  spinTween = gsap.to(spinner, {
-    rotation: 360,
-    repeat: -1,
-    ease: "none",
-    duration: 0.8,
-    transformOrigin: "center center",
-  });
-}
-
-function setCheck(gsap: Gsap, label: HTMLElement): void {
-  spinTween?.kill();
-  spinTween = null;
-  label.innerHTML = '<span class="lead-check-mark">✓</span> 已成功提交預約！';
-  if (reduceMotion) return;
-  gsap.fromTo(
-    label,
-    { scale: 0.72, autoAlpha: 0 },
-    { scale: 1, autoAlpha: 1, duration: 0.4, ease: "back.out(1.7)", transformOrigin: "center center" },
-  );
-}
-
-function revealSuccess(gsap: Gsap, detail: string): void {
-  const form = document.getElementById("lead-form");
-  const success = document.getElementById("lead-form-success");
-  const detailNode = document.getElementById("lead-success-detail");
-  if (detailNode) detailNode.textContent = detail;
-  if (success) success.classList.remove("hidden");
-  window.lucide?.createIcons();
-  if (reduceMotion) {
-    form?.classList.add("hidden");
-    return;
-  }
-  const timeline = gsap.timeline({ defaults: { ease: "power2.out" } });
-  if (form) {
-    timeline.to(form, {
-      autoAlpha: 0,
-      y: -8,
-      duration: 0.3,
-      onComplete: () => form.classList.add("hidden"),
-    });
-  }
-  if (success) {
-    timeline.fromTo(
-      success,
-      { autoAlpha: 0, y: 16, scale: 0.98 },
-      { autoAlpha: 1, y: 0, scale: 1, duration: 0.5, clearProps: "transform" },
-      form ? "-=0.05" : 0,
-    );
-  }
-}
-
-function submitLead(gsap: Gsap, event: Event): void {
-  event.preventDefault();
-  const fields = REQUIRED_FIELDS.map((id) => document.getElementById(id)).filter(
-    (field): field is HTMLInputElement => field instanceof HTMLInputElement,
-  );
-  const empty = fields.filter((field) => field.value.trim() === "");
-  if (empty.length || fields.length !== REQUIRED_FIELDS.length) {
-    shakeInvalid(gsap, empty);
-    return;
-  }
-
-  const button = document.getElementById("lead-submit-btn");
-  if (!(button instanceof HTMLButtonElement) || button.dataset.busy === "1") return;
-  const label = button.querySelector(".lead-submit-label");
-  if (!(label instanceof HTMLElement)) return;
-
-  button.dataset.busy = "1";
-  button.disabled = true;
-  fields.forEach((field) => {
-    field.classList.remove("border-rose-500");
-    field.removeAttribute("aria-invalid");
-  });
-
-  const company = fields[0].value.trim();
-  const person = fields[1].value.trim();
-  const phone = fields[2].value.trim();
-  const url = fields[3].value.trim();
-  const features = [...document.querySelectorAll<HTMLInputElement>('input[name="interest-feature"]:checked')].map(
-    (input) => input.value,
-  );
-  const sample = document.getElementById("request-voice-sample");
-  const wantsSample = sample instanceof HTMLInputElement && sample.checked;
-  const featureText = features.length ? features.join("、") : "未勾選擴充模組";
-  const sampleText = wantsSample ? "，並索取免費語音試聽 Demo（無需開會）" : "";
-  const detail =
-    `感謝 ${person}（${company}）！我哋已經收到你為「${url}」提交嘅評估申請（核心基礎部署方案（HK$8,000 起 ＋ 按通話流量）；加購：${featureText}）${sampleText}。香港顧問團隊將於 2 小時內透過 WhatsApp / 電話（${phone}）與你聯絡。具體專案設定費 HK$8,000 起及所選擴充模組報價，將於免費評估會議確認。`;
-
-  leadTimeline?.kill();
-  setLoading(gsap, label);
-  leadTimeline = gsap.timeline();
-  leadTimeline.call(() => setCheck(gsap, label), [], 1.1);
-  leadTimeline.call(() => revealSuccess(gsap, detail), [], reduceMotion ? "+=0.8" : "+=1.2");
-}
-
 function wrapNavigate(gsap: Gsap): void {
   const original = window.navigateToPage as Wrapped | undefined;
   if (!original || original.__oraiWrapped) return;
@@ -471,26 +335,6 @@ function wrapInteractions(gsap: Gsap): void {
       gsap.fromTo(body, { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.35, ease: "power2.out", overwrite: "auto" });
     },
   );
-  wrapNamed(
-    () => window.resetLeadForm,
-    (fn) => {
-      window.resetLeadForm = fn;
-    },
-    () => {
-      leadTimeline?.kill();
-      spinTween?.kill();
-      spinTween = null;
-      const form = document.getElementById("lead-form");
-      const success = document.getElementById("lead-form-success");
-      if (form) gsap.set(form, { clearProps: "all" });
-      if (success) gsap.set(success, { clearProps: "all" });
-      restoreSubmitButton();
-      document.querySelectorAll("#lead-form input").forEach((input) => {
-        input.classList.remove("border-rose-500");
-        input.removeAttribute("aria-invalid");
-      });
-    },
-  );
 }
 
 function clickStartCall(): boolean {
@@ -554,13 +398,6 @@ function bindDocument(gsap: Gsap): void {
     spawnRipple(gsap, button, event);
   });
 
-  document.addEventListener("input", (event) => {
-    const target = event.target;
-    if (!(target instanceof HTMLInputElement) || !target.closest("#lead-form")) return;
-    target.classList.remove("border-rose-500");
-    target.removeAttribute("aria-invalid");
-  });
-
   const media = gsap.matchMedia();
   media.add(
     {
@@ -579,7 +416,6 @@ function bindDocument(gsap: Gsap): void {
 }
 
 export function bootSiteMotion(gsap: Gsap): void {
-  window.handleLeadSubmit = (event) => submitLead(gsap, event);
   wrapInteractions(gsap);
   bindDocument(gsap);
   bindDom(gsap);

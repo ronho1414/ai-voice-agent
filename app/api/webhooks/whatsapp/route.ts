@@ -17,7 +17,12 @@ export async function POST(request: Request): Promise<Response> {
     onJobsEnqueued: (count) => {
       if (count > 0) {
         after(async () => {
-          await processPendingWhatsAppJobs().catch(() => {});
+          try {
+            const { failed } = await processPendingWhatsAppJobs();
+            if (failed > 0) console.error("whatsapp_ai_jobs_failed", { failed });
+          } catch {
+            console.error("whatsapp_ai_worker_unavailable");
+          }
         });
       }
     },

@@ -5,6 +5,27 @@ import gsap from "gsap";
 import { VOICEPILOT_MARKUP } from "@/components/voicepilot/markup";
 import { bootSiteMotion } from "@/components/voicepilot/site-motion";
 import { VOICEPILOT_SCRIPT } from "@/components/voicepilot/site-script";
+import { HomeOpening } from "@/components/voicepilot/HomeOpening";
+import { HomeExamples } from "@/components/voicepilot/HomeExamples";
+import "./home.css";
+import { HomeLower } from "./HomeLower";
+
+// Keep the existing marketing routes alongside the React homepage.
+const homeStart = VOICEPILOT_MARKUP.indexOf('<div id="page-home"');
+const advantagesStart = VOICEPILOT_MARKUP.indexOf('<div id="page-advantages"');
+const siteHeader = VOICEPILOT_MARKUP.slice(0, homeStart)
+  .replace('<header class="', '<header class="orai-site-header ')
+  .replace('cursor-pointer text-left">', 'cursor-pointer text-left orai-site-brand"><img class="orai-site-logo" src="/prototype/logo-dark-bg.png" width="76" alt="Orai Service">');
+// The new homepage has its own service overview. Keep the full standards grid
+// available on About, immediately after the company introduction.
+const pillarsHeading = VOICEPILOT_MARKUP.indexOf("OUR CORE PILLARS");
+const pillarsStart = VOICEPILOT_MARKUP.lastIndexOf("<section ", pillarsHeading);
+const metricsStart = VOICEPILOT_MARKUP.indexOf("<!-- 關鍵公司數據里程碑", pillarsHeading);
+const pillars = VOICEPILOT_MARKUP.slice(pillarsStart, metricsStart)
+  .replace("<section ", '<section id="service-standards" ') + "</div></section>";
+const otherPages = VOICEPILOT_MARKUP.slice(advantagesStart)
+  .replace('<footer class="', pillars + '</div><footer class="orai-site-footer ')
+  .replace('<span>Orai service</span>\n        <span class="text-slate-300">|</span>', '<a href="/" aria-label="Orai 首頁"><img width="110" src="/prototype/logo-dark-bg.png" alt="Orai"></a>');
 
 declare global {
   interface Window {
@@ -68,10 +89,16 @@ export function VoicePilotSite() {
   }, []);
 
   return (
-    <div
-      className="bg-white text-[#09090B] antialiased selection:bg-[#09090B]/10 selection:text-[#09090B]"
-      suppressHydrationWarning
-      dangerouslySetInnerHTML={{ __html: VOICEPILOT_MARKUP }}
-    />
+    <div className="orai-site bg-white text-[#09090B] antialiased selection:bg-[#09090B]/10 selection:text-[#09090B]">
+      <div className="contents" dangerouslySetInnerHTML={{ __html: siteHeader }} />
+      <main id="page-home" className="page-view-active">
+        <div className="orai-home-front">
+          <HomeOpening />
+          <HomeExamples />
+        </div>
+        <HomeLower />
+      </main>
+      <div className="contents" dangerouslySetInnerHTML={{ __html: otherPages }} />
+    </div>
   );
 }
