@@ -16,7 +16,8 @@
     "test:managed-agent": "node --import tsx --test tests/managed-agent.test.ts tests/managed-agent-api.test.ts tests/managed-agent-draft.test.ts",
     "test:messages": "node --import tsx --test tests/message-inbox.test.ts",
     "test:whatsapp": "node --import tsx --test tests/whatsapp.test.ts tests/whatsapp-flag.test.ts",
-    "test:whatsapp-inbox": "node --import tsx --test tests/whatsapp-inbox.test.ts"
+    "test:whatsapp-inbox": "node --import tsx --test tests/whatsapp-inbox.test.ts",
+    "test:knowledge": "node --import tsx --test tests/knowledge-sync.test.ts"
   },
   "dependencies": {
     "@elevenlabs/elevenlabs-js": "2.79.0",

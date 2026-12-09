@@ -320,6 +320,7 @@ let legacyAdminMsgId = "";
     "20261127020000_orai_first_party_tenant.sql",
     "20261127060000_staged_credential_rotation.sql",
     "20261127080000_whatsapp_live_inbox.sql",
+    "20261210010000_knowledge_base_sync.sql",
   ]) {
     const migSql = await readFile(
       new URL(`../supabase/migrations/${migFile}`, import.meta.url),

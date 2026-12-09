@@ -71,6 +71,69 @@ export type Agent = {
   updated_at: string;
 };
 
+export type KnowledgeStatus =
+  | "pending"
+  | "processing"
+  | "syncing"
+  | "indexing"
+  | "synced"
+  | "review_required"
+  | "failed";
+
+export type KnowledgeApprovalStatus =
+  | "auto_approved"
+  | "pending_review"
+  | "approved"
+  | "rejected";
+
+export type KnowledgeRagStatus =
+  | "not_required"
+  | "pending"
+  | "indexing"
+  | "succeeded"
+  | "failed";
+
+export type KnowledgeFlagCode =
+  | "incomplete_extraction"
+  | "sensitive_data"
+  | "prompt_injection_pattern"
+  | "complex_table";
+
+export type KnowledgeFlag = {
+  code: KnowledgeFlagCode;
+  label: string;
+  detail: string;
+};
+
+export type KnowledgeSourceVersion = {
+  id: string;
+  source_id: string;
+  organization_id: string;
+  version_number: number;
+  title: string;
+  source_type: SourceType;
+  original_filename: string;
+  mime_type: string;
+  file_size: number;
+  storage_path: string;
+  extracted_text: string;
+  processed_content: string;
+  content_sha256: string;
+  flags: KnowledgeFlag[];
+  approval_status: KnowledgeApprovalStatus;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  review_note: string;
+  elevenlabs_document_id: string;
+  rag_index_model: string;
+  rag_status: KnowledgeRagStatus;
+  rag_used_bytes: number;
+  is_published: boolean;
+  published_at: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+
 export type KnowledgeSource = {
   id: string;
   organization_id: string;
@@ -79,8 +142,22 @@ export type KnowledgeSource = {
   content: string;
   file_size: number;
   is_active: boolean;
+  status?: KnowledgeStatus;
+  approval_status?: KnowledgeApprovalStatus;
+  current_version_number?: number;
+  latest_version_id?: string | null;
+  published_version_id?: string | null;
+  published_elevenlabs_doc_id?: string;
+  content_sha256?: string;
+  flags?: KnowledgeFlag[];
+  rag_status?: KnowledgeRagStatus;
+  rag_progress?: number;
+  last_error?: string;
+  last_synced_at?: string | null;
+  deleted_at?: string | null;
   created_at: string;
   updated_at: string;
+  versions?: KnowledgeSourceVersion[];
 };
 
 export type Conversation = {

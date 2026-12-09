@@ -13,9 +13,10 @@ type NotificationBellProps = {
   onOpenRequest: (requestId: string) => void;
   onOpenMessage?: (messageId: string) => void;
   onOpenWhatsApp?: (conversationId: string) => void;
+  onOpenKnowledge?: (sourceId: string) => void;
 };
 
-export function NotificationBell({ onOpenRequest, onOpenMessage, onOpenWhatsApp }: NotificationBellProps) {
+export function NotificationBell({ onOpenRequest, onOpenMessage, onOpenWhatsApp, onOpenKnowledge }: NotificationBellProps) {
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
@@ -124,6 +125,10 @@ export function NotificationBell({ onOpenRequest, onOpenMessage, onOpenWhatsApp 
     }
     if (item.kind === "message" && item.message_id && onOpenMessage) {
       onOpenMessage(item.message_id);
+      return;
+    }
+    if (item.kind === "knowledge_review" && item.knowledge_source_id && onOpenKnowledge) {
+      onOpenKnowledge(item.knowledge_source_id);
       return;
     }
     if (item.request_id) {

@@ -238,6 +238,18 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
   }, [authenticated, tab, loadCustomerData]);
 
   useEffect(() => {
+    if (!authenticated || tab !== "knowledge") return;
+    const hasInFlight = knowledgeSources.some((s) =>
+      s.status === "pending" || s.status === "processing" || s.status === "syncing" || s.status === "indexing",
+    );
+    if (!hasInFlight) return;
+    const timer = window.setInterval(() => {
+      void loadCustomerData();
+    }, 4_000);
+    return () => window.clearInterval(timer);
+  }, [authenticated, tab, knowledgeSources, loadCustomerData]);
+
+  useEffect(() => {
     if (!authenticated) return;
     let cancelled = false;
     async function loadMessageBadge() {
@@ -412,7 +424,11 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
       setKnowledgeSources((items) => [body.source, ...items]);
       setKnowledgeTitle("");
       setKnowledgeContent("");
-      setSuccessMsg("知識已儲存。ElevenLabs API 接駁後可同步至 AI 專員。");
+      setSuccessMsg(
+        body.requiresReview
+          ? "知識已儲存，但因偵測到需覆核項目，已通知管理員審核後方會同步至 AI 專員。"
+          : "知識已儲存並已加入 ElevenLabs 自動同步佇列。",
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "新增知識失敗");
     } finally {
@@ -420,16 +436,21 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
     }
   }
 
-  async function handleUploadPdf(event: ChangeEvent<HTMLInputElement>) {
+  async function handleUploadDocument(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
     if (!file) return;
-    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-      setError("只可以上載 PDF 檔案");
+    const lower = file.name.toLowerCase();
+    const isPdf = file.type === "application/pdf" || lower.endsWith(".pdf");
+    const isDocx =
+      file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+      lower.endsWith(".docx");
+    if (!isPdf && !isDocx) {
+      setError("只可以上載 PDF 或 DOCX 檔案");
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      setError("PDF 檔案不可大於 10 MB");
+      setError("檔案不可大於 10 MB");
       return;
     }
     setBusy("knowledge_upload");
@@ -440,11 +461,15 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
       form.set("file", file);
       const res = await fetch("/api/platform/customer/knowledge", { method: "POST", body: form });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error || "PDF 上載失敗");
+      if (!res.ok) throw new Error(body.error || "文件上載失敗");
       setKnowledgeSources((items) => [body.source, ...items]);
-      setSuccessMsg(`PDF 已上載並抽取 ${body.extractedCharacters.toLocaleString()} 個字元，已加入知識庫供日後同步至 ElevenLabs。`);
+      setSuccessMsg(
+        body.requiresReview
+          ? `文件已抽取 ${body.extractedCharacters.toLocaleString()} 字元，但需管理員審核後方會同步至 ElevenLabs。`
+          : `文件已上載並抽取 ${body.extractedCharacters.toLocaleString()} 個字元，正自動同步至 ElevenLabs AI 專員。`,
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "PDF 上載失敗");
+      setError(err instanceof Error ? err.message : "文件上載失敗");
     } finally {
       setBusy("");
     }
@@ -464,9 +489,51 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
       if (!res.ok) throw new Error(body.error || "更新知識失敗");
       setKnowledgeSources((items) => items.map((item) => item.id === body.source.id ? body.source : item));
       setEditingKnowledge(null);
-      setSuccessMsg("知識已更新，儲存內容已準備供 ElevenLabs 同步使用。");
+      setSuccessMsg("知識新版本已建立並進入驗證同步流程。");
     } catch (err) {
       setError(err instanceof Error ? err.message : "更新知識失敗");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function handleRetryKnowledge(id: string) {
+    setBusy(`knowledge_retry_${id}`);
+    setError("");
+    setSuccessMsg("");
+    try {
+      const res = await fetch("/api/platform/customer/knowledge", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, action: "retry" }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || "重試同步失敗");
+      setKnowledgeSources((items) => items.map((item) => item.id === id ? { ...item, ...body.source } : item));
+      setSuccessMsg("已重新排入 ElevenLabs 同步佇列。");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "重試同步失敗");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function handleRollbackKnowledge(sourceId: string, versionId: string) {
+    setBusy(`knowledge_rollback_${versionId}`);
+    setError("");
+    setSuccessMsg("");
+    try {
+      const res = await fetch("/api/platform/customer/knowledge", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: sourceId, action: "rollback", versionId }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || "回滾版本失敗");
+      setKnowledgeSources((items) => items.map((item) => item.id === sourceId ? { ...item, ...body.source } : item));
+      setSuccessMsg("已觸發版本回滾並重新同步至 ElevenLabs。");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "回滾版本失敗");
     } finally {
       setBusy("");
     }
@@ -1091,13 +1158,13 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
           <div className="space-y-6">
             <header>
               <h1 className="text-2xl font-extrabold tracking-tight">知識庫及 FAQ</h1>
-              <p className="mt-1 text-xs text-[#52525B]">管理商戶資料、服務資訊及常見問題，作為 AI 專員日後同步至 ElevenLabs 的知識來源。</p>
+              <p className="mt-1 text-xs text-[#52525B]">管理商戶資料、服務價目及常見問題，通過驗證後自動同步至所屬 ElevenLabs AI 專員。</p>
             </header>
 
             <form onSubmit={handleAddKnowledge} className="space-y-4 rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-stripe-sm">
               <div>
                 <h2 className="font-extrabold text-sm">新增知識</h2>
-                <p className="mt-1 text-[11px] text-[#71717A]">支援文字、FAQ 及 PDF 文件。</p>
+                <p className="mt-1 text-[11px] text-[#71717A]">支援純文字、FAQ、PDF 及 DOCX 文件，系統會自動檢查格式並同步。</p>
               </div>
               <div className="grid gap-3 sm:grid-cols-[1fr_180px]">
                 <input
@@ -1118,9 +1185,9 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
                 className="w-full resize-y rounded-xl border border-[#E4E4E7] px-4 py-3 text-sm leading-relaxed focus:border-[#09090B] focus:outline-none"
               />
               <div className="flex items-center justify-between gap-3">
-                <span className="text-[11px] text-[#71717A]">最多 200,000 字元</span>
+                <span className="text-[11px] text-[#71717A]">最多 200,000 字元 · 完整保留價錢、日期及條款原文</span>
                 <button type="submit" disabled={busy === "knowledge_add"} className="rounded-xl bg-[#09090B] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#27272A] disabled:opacity-50">
-                  {busy === "knowledge_add" ? "儲存中…" : "新增至知識庫"}
+                  {busy === "knowledge_add" ? "儲存並同步中…" : "新增並自動同步"}
                 </button>
               </div>
             </form>
@@ -1129,13 +1196,19 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
               <div className="flex items-start gap-3">
                 <DashboardIcon name="knowledge" className="mt-0.5 h-5 w-5 shrink-0 text-[#52525B]" />
                 <div>
-                  <h2 className="text-sm font-extrabold">上載 PDF 文件</h2>
-                  <p className="mt-1 text-[11px] text-[#71717A]">系統會抽取 PDF 文字並加入知識庫；每個檔案最多 10 MB。</p>
+                  <h2 className="text-sm font-extrabold">上載 PDF 或 DOCX 文件</h2>
+                  <p className="mt-1 text-[11px] text-[#71717A]">支援 .pdf 及 .docx 文件；每個檔案最多 10 MB，抽取後經安全檢查即自動同步。</p>
                 </div>
               </div>
               <label className={`inline-flex cursor-pointer items-center justify-center rounded-xl border border-[#E4E4E7] px-4 py-2.5 text-xs font-bold hover:bg-[#FAFAFA] ${busy === "knowledge_upload" ? "pointer-events-none opacity-50" : ""}`}>
-                {busy === "knowledge_upload" ? "正在抽取 PDF…" : "選擇 PDF 上載"}
-                <input type="file" accept="application/pdf,.pdf" className="sr-only" disabled={busy === "knowledge_upload"} onChange={handleUploadPdf} />
+                {busy === "knowledge_upload" ? "正在解析及驗證…" : "選擇 PDF / DOCX 上載"}
+                <input
+                  type="file"
+                  accept="application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  className="sr-only"
+                  disabled={busy === "knowledge_upload"}
+                  onChange={handleUploadDocument}
+                />
               </label>
             </div>
 
@@ -1148,40 +1221,124 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
                 <div className="rounded-2xl border border-dashed border-[#D4D4D8] bg-white p-10 text-center">
                   <DashboardIcon name="knowledge" className="mx-auto h-8 w-8 text-[#A1A1AA]" />
                   <p className="mt-3 text-sm font-semibold text-[#52525B]">知識庫暫時未有內容</p>
-                  <p className="mt-1 text-xs text-[#71717A]">新增 FAQ 或商戶資料，方便日後接駁 AI 專員。</p>
+                  <p className="mt-1 text-xs text-[#71717A]">新增 FAQ 或上載 PDF / DOCX 後，系統會自動同步至 ElevenLabs AI 專員。</p>
                 </div>
-              ) : knowledgeSources.map((source) => (
-                <article key={source.id} className={`rounded-2xl border bg-white p-5 shadow-stripe-sm ${source.is_active ? "border-[#E4E4E7]" : "border-dashed border-[#D4D4D8] opacity-70"}`}>
+              ) : knowledgeSources.map((source) => {
+                const statusMeta = (() => {
+                  switch (source.status) {
+                    case "synced": return { label: "已同步", cls: "bg-[#E8F8F0] text-[#178A55]" };
+                    case "indexing": return { label: `建立索引中${source.rag_progress ? ` (${Math.round(source.rag_progress)}%)` : ""}`, cls: "bg-[#E3EDFC] text-[#2563EB]" };
+                    case "syncing": return { label: "同步中", cls: "bg-[#E3EDFC] text-[#2563EB]" };
+                    case "processing": return { label: "處理中", cls: "bg-slate-100 text-[#20293B]" };
+                    case "review_required": return { label: "需要審核", cls: "bg-amber-50 text-amber-800" };
+                    case "failed": return { label: "同步失敗", cls: "bg-rose-50 text-rose-700" };
+                    default: return { label: "待處理", cls: "bg-slate-100 text-[#52525B]" };
+                  }
+                })();
+                const typeLabel = source.source_type === "pdf" ? "PDF" : source.source_type === "docx" ? "DOCX" : source.source_type === "faq" ? "FAQ" : "文字資料";
+                const versions = Array.isArray(source.versions) ? source.versions : [];
+                const publishedVersion = versions.find((v) => v.id === source.published_version_id);
+
+                return (
+                <article key={source.id} className={`rounded-2xl border bg-white p-5 shadow-stripe-sm ${source.is_active ? "border-[#E4E4E7]" : "border-dashed border-[#D4D4D8] opacity-75"}`}>
                   {editingKnowledge?.id === source.id ? (
                     <div className="space-y-3">
                       <input value={editingKnowledge.title} onChange={(event) => setEditingKnowledge({ ...editingKnowledge, title: event.target.value })} className="w-full rounded-lg border border-[#E4E4E7] px-3 py-2 text-sm" />
                       <textarea rows={6} maxLength={200000} value={editingKnowledge.content} onChange={(event) => setEditingKnowledge({ ...editingKnowledge, content: event.target.value })} className="w-full rounded-lg border border-[#E4E4E7] px-3 py-2 text-sm leading-relaxed" />
                       <div className="flex justify-end gap-2">
                         <button type="button" onClick={() => setEditingKnowledge(null)} className="rounded-lg border border-[#E4E4E7] px-3 py-2 text-xs font-semibold">取消</button>
-                        <button type="button" onClick={handleSaveKnowledge} disabled={busy === "knowledge_save"} className="rounded-lg bg-[#09090B] px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{busy === "knowledge_save" ? "儲存中…" : "儲存修改"}</button>
+                        <button type="button" onClick={handleSaveKnowledge} disabled={busy === "knowledge_save"} className="rounded-lg bg-[#09090B] px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{busy === "knowledge_save" ? "儲存中…" : "儲存新版本並同步"}</button>
                       </div>
                     </div>
                   ) : (
                     <>
                       <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <h3 className="font-bold text-sm">{source.title}</h3>
-                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-[#52525B]">{source.source_type === "faq" ? "FAQ" : "文字資料"}</span>
-                            <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${source.is_active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{source.is_active ? "啟用" : "已停用"}</span>
+                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-[#52525B]">{typeLabel}</span>
+                            <span className="rounded-full bg-[#F0F3F8] px-2 py-0.5 text-[10px] font-semibold text-[#20293B]">v{source.current_version_number ?? 1}</span>
+                            <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${statusMeta.cls}`}>{statusMeta.label}</span>
+                            {!source.is_active && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">已停用</span>}
                           </div>
+
+                          {publishedVersion && source.published_version_id !== source.latest_version_id && (
+                            <p className="mt-1.5 text-[11px] text-[#2563EB]">
+                              目前 AI 線上仍採用已驗證的 v{publishedVersion.version_number}，新版本完成同步後才會自動切換。
+                            </p>
+                          )}
+
+                          {Array.isArray(source.flags) && source.flags.length > 0 && (
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                              {source.flags.map((flag, idx) => (
+                                <span key={`${source.id}-flag-${idx}`} className="rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-semibold text-amber-800" title={flag.detail}>
+                                  {flag.label}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+
+                          {source.last_error && (
+                            <div className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-medium text-rose-700">
+                              {source.last_error}
+                            </div>
+                          )}
+
                           <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-[#52525B]">{source.content.length > 700 ? `${source.content.slice(0, 700)}…` : source.content}</p>
+
+                          {versions.length > 1 && (
+                            <details className="mt-3 text-[11px] text-[#657084]">
+                              <summary className="cursor-pointer font-semibold hover:text-[#20293B]">版本與回滾（共 {versions.length} 個版本）</summary>
+                              <ul className="mt-2 space-y-1.5 rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] p-2.5">
+                                {versions.map((ver) => (
+                                  <li key={ver.id} className="flex flex-wrap items-center justify-between gap-2">
+                                    <span>
+                                      <strong className="text-[#20293B]">v{ver.version_number}</strong> · {new Date(ver.created_at).toLocaleString("zh-HK", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                                      {ver.id === source.published_version_id ? " · 線上運行中" : ""}
+                                      {ver.approval_status === "pending_review" ? " · 待審核" : ver.approval_status === "rejected" ? " · 已退回" : ""}
+                                    </span>
+                                    {(ver.approval_status === "auto_approved" || ver.approval_status === "approved") && ver.id !== source.published_version_id && (
+                                      <button
+                                        type="button"
+                                        disabled={busy === `knowledge_rollback_${ver.id}`}
+                                        onClick={() => handleRollbackKnowledge(source.id, ver.id)}
+                                        className="rounded border border-[#E4E4E7] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#20293B] hover:bg-[#F0F3F8]"
+                                      >
+                                        {busy === `knowledge_rollback_${ver.id}` ? "回滾中…" : "回滾至此版本"}
+                                      </button>
+                                    )}
+                                  </li>
+                                ))}
+                              </ul>
+                            </details>
+                          )}
                         </div>
                       </div>
-                      <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-[#F4F4F5] pt-3">
-                        <button type="button" onClick={() => handleToggleKnowledge(source)} className="rounded-lg border border-[#E4E4E7] px-3 py-2 text-[11px] font-semibold">{source.is_active ? "停用" : "重新啟用"}</button>
-                        <button type="button" onClick={() => setEditingKnowledge({ id: source.id, title: source.title, content: source.content })} className="rounded-lg border border-[#E4E4E7] px-3 py-2 text-[11px] font-semibold">編輯</button>
-                        <button type="button" onClick={() => handleDeleteKnowledge(source.id)} className="rounded-lg border border-rose-200 px-3 py-2 text-[11px] font-semibold text-rose-700">刪除</button>
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#F4F4F5] pt-3">
+                        <span className="text-[11px] text-[#71717A]">
+                          {source.last_synced_at ? `上次同步：${new Date(source.last_synced_at).toLocaleString("zh-HK")}` : "尚未完成同步"}
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                          {source.status === "failed" && source.approval_status !== "rejected" && (
+                            <button
+                              type="button"
+                              disabled={busy === `knowledge_retry_${source.id}`}
+                              onClick={() => handleRetryKnowledge(source.id)}
+                              className="rounded-lg border border-[#2563EB] px-3 py-2 text-[11px] font-semibold text-[#2563EB] hover:bg-[#E3EDFC]"
+                            >
+                              {busy === `knowledge_retry_${source.id}` ? "重試中…" : "重試同步"}
+                            </button>
+                          )}
+                          <button type="button" onClick={() => handleToggleKnowledge(source)} className="rounded-lg border border-[#E4E4E7] px-3 py-2 text-[11px] font-semibold">{source.is_active ? "停用" : "重新啟用"}</button>
+                          <button type="button" onClick={() => setEditingKnowledge({ id: source.id, title: source.title, content: source.content })} className="rounded-lg border border-[#E4E4E7] px-3 py-2 text-[11px] font-semibold">編輯</button>
+                          <button type="button" onClick={() => handleDeleteKnowledge(source.id)} className="rounded-lg border border-rose-200 px-3 py-2 text-[11px] font-semibold text-rose-700">刪除</button>
+                        </div>
                       </div>
                     </>
                   )}
                 </article>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}

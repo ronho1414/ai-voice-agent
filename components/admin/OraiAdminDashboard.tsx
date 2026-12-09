@@ -44,7 +44,7 @@ export function OraiAdminDashboard() {
   const [authenticated, setAuthenticated] = useState(false);
   const [password, setPassword] = useState("");
   const [email, setEmail] = useState("");
-  const [tab, setTab] = useState<"overview" | "customers" | "agents" | "usage" | "system" | "requests">("overview");
+  const [tab, setTab] = useState<"overview" | "customers" | "agents" | "usage" | "system" | "requests" | "knowledge_review">("overview");
   const [overview, setOverview] = useState<SuperAdminOverview | null>(null);
   const [organizations, setOrganizations] = useState<OrgWithAgent[]>([]);
   const [usageList, setUsageList] = useState<UsageSummaryRow[]>([]);
@@ -53,11 +53,44 @@ export function OraiAdminDashboard() {
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [pendingRequestCount, setPendingRequestCount] = useState<number | null>(null);
+  const [pendingKnowledgeCount, setPendingKnowledgeCount] = useState<number | null>(null);
   const [focusRequestId, setFocusRequestId] = useState<string | null>(null);
+  const [focusKnowledgeId, setFocusKnowledgeId] = useState<string | null>(null);
+  const [knowledgeReviewItems, setKnowledgeReviewItems] = useState<Array<{
+    id: string;
+    organization_id: string;
+    organization_name: string;
+    organization_slug: string;
+    title: string;
+    source_type: string;
+    status: string;
+    approval_status: string;
+    current_version_number: number;
+    latest_version_id: string | null;
+    flags: Array<{ code: string; label: string; detail: string }>;
+    last_error: string;
+    updated_at: string;
+    latest_version: {
+      id: string;
+      version_number: number;
+      original_filename: string;
+      extracted_text: string;
+      processed_content: string;
+      review_note: string;
+    } | null;
+  }>>([]);
+  const [knowledgeFilter, setKnowledgeFilter] = useState<"pending" | "all">("pending");
+  const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
 
   const openManagedRequest = useCallback((requestId: string) => {
     setFocusRequestId(requestId);
     setTab("requests");
+  }, []);
+
+  const openKnowledgeReview = useCallback((sourceId: string) => {
+    setFocusKnowledgeId(sourceId);
+    setKnowledgeFilter("all");
+    setTab("knowledge_review");
   }, []);
 
   const handleRequestCounts = useCallback((counts: AdminRequestCounts) => {
@@ -120,16 +153,25 @@ export function OraiAdminDashboard() {
           setUsageSummary(body.summary || { totalMinutes: 0, totalConversations: 0 });
         }
       }
+      if (tab === "knowledge_review") {
+        const res = await fetch(`/api/platform/admin/knowledge-review?filter=${knowledgeFilter}`, { cache: "no-store" });
+        if (!res.ok) throw new Error("無法載入知識審核佇列");
+        const body = await res.json();
+        setKnowledgeReviewItems(body.items || []);
+        if (typeof body.pendingCount === "number") {
+          setPendingKnowledgeCount(body.pendingCount);
+        }
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "載入數據失敗");
     }
-  }, [tab]);
+  }, [tab, knowledgeFilter]);
 
   useEffect(() => {
     if (authenticated) {
       void loadData();
     }
-  }, [authenticated, tab, loadData]);
+  }, [authenticated, tab, knowledgeFilter, loadData]);
 
   useEffect(() => {
     if (!authenticated) return;
@@ -138,12 +180,21 @@ export function OraiAdminDashboard() {
 
     async function loadPendingCount() {
       try {
-        const reqRes = await fetch("/api/platform/admin/change-requests?page=1", { cache: "no-store" });
+        const [reqRes, kbRes] = await Promise.all([
+          fetch("/api/platform/admin/change-requests?page=1", { cache: "no-store" }),
+          fetch("/api/platform/admin/knowledge-review?filter=pending", { cache: "no-store" }),
+        ]);
         if (reqRes.ok) {
           const body = await reqRes.json();
           const pending = body?.counts?.pending;
           if (!cancelled && typeof pending === "number") {
             setPendingRequestCount(pending);
+          }
+        }
+        if (kbRes.ok) {
+          const kbBody = await kbRes.json();
+          if (!cancelled && typeof kbBody?.pendingCount === "number") {
+            setPendingKnowledgeCount(kbBody.pendingCount);
           }
         }
       } catch {
@@ -413,6 +464,26 @@ export function OraiAdminDashboard() {
 
           <button
             type="button"
+            onClick={() => setTab("knowledge_review")}
+            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors text-left ${
+              tab === "knowledge_review" ? "bg-[#09090B] text-white" : "text-[#52525B] hover:bg-[#F4F4F5]"
+            }`}
+          >
+            <span className="flex-1">知識審核</span>
+            {pendingKnowledgeCount !== null && pendingKnowledgeCount > 0 && (
+              <span
+                aria-label={`待審核知識 ${pendingKnowledgeCount} 項`}
+                className={`min-w-[1.25rem] rounded-full px-1.5 py-0.5 text-center text-[10px] font-extrabold ${
+                  tab === "knowledge_review" ? "bg-white text-[#09090B]" : "bg-amber-500 text-white"
+                }`}
+              >
+                {pendingKnowledgeCount > 99 ? "99+" : pendingKnowledgeCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
             onClick={() => setTab("usage")}
             className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors text-left ${
               tab === "usage" ? "bg-[#09090B] text-white" : "text-[#52525B] hover:bg-[#F4F4F5]"
@@ -455,7 +526,7 @@ export function OraiAdminDashboard() {
       <main className="flex-1 p-6 sm:p-10 max-w-6xl">
         <div className="mb-7 flex items-center justify-between gap-4">
           <div className="font-bold text-base">Orai 總管理員後台</div>
-          <NotificationBell onOpenRequest={openManagedRequest} />
+          <NotificationBell onOpenRequest={openManagedRequest} onOpenKnowledge={openKnowledgeReview} />
         </div>
         {error && (
           <div className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
@@ -474,6 +545,183 @@ export function OraiAdminDashboard() {
             onRequestHandled={clearFocusRequest}
             onCountsChange={handleRequestCounts}
           />
+        )}
+
+        {tab === "knowledge_review" && (
+          <div className="space-y-6">
+            <header className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h1 className="text-2xl font-extrabold tracking-tight">知識庫安全與合規審核</h1>
+                <p className="text-xs text-[#52525B] mt-1">
+                  審核系統自動攔截嘅敏感資料、指令詞句、複雜表格或抽取異常文件；核准後即自動同步至該商戶 ElevenLabs Agent。
+                </p>
+              </div>
+              <div className="flex rounded-xl border border-[#E4E4E7] bg-white p-1 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setKnowledgeFilter("pending")}
+                  className={`rounded-lg px-3 py-1.5 ${knowledgeFilter === "pending" ? "bg-[#09090B] text-white" : "text-[#52525B]"}`}
+                >
+                  待審核 ({pendingKnowledgeCount ?? 0})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setKnowledgeFilter("all")}
+                  className={`rounded-lg px-3 py-1.5 ${knowledgeFilter === "all" ? "bg-[#09090B] text-white" : "text-[#52525B]"}`}
+                >
+                  全部紀錄
+                </button>
+              </div>
+            </header>
+
+            {knowledgeReviewItems.length === 0 ? (
+              <div className="p-12 text-center rounded-2xl bg-white border border-[#E4E4E7]">
+                <p className="text-sm font-semibold text-[#52525B]">目前沒有待審核知識庫文件</p>
+                <p className="text-xs text-[#71717A] mt-1">安全且通過檢查的文件會自動同步至 ElevenLabs，只有命中風險旗標的文件會出現在此。</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {knowledgeReviewItems.map((item) => {
+                  const isFocused = focusKnowledgeId === item.id;
+                  const note = reviewNotes[item.id] ?? "";
+                  return (
+                    <article
+                      key={item.id}
+                      className={`rounded-2xl border bg-white p-5 shadow-stripe-sm ${
+                        isFocused ? "border-[#2563EB] ring-2 ring-[#2563EB]/20" : "border-[#E4E4E7]"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="rounded-full bg-[#F0F3F8] px-2.5 py-0.5 text-[11px] font-bold text-[#20293B]">
+                              {item.organization_name || item.organization_slug}
+                            </span>
+                            <h2 className="text-sm font-extrabold">{item.title}</h2>
+                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold">
+                              v{item.current_version_number}
+                            </span>
+                            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                              {item.approval_status === "pending_review" ? "待審核" : item.status}
+                            </span>
+                          </div>
+                          {Array.isArray(item.flags) && item.flags.length > 0 && (
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                              {item.flags.map((flag, i) => (
+                                <span key={`${item.id}-f-${i}`} className="rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                                  {flag.label}：{flag.detail}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        <span className="text-[11px] text-[#71717A]">
+                          {new Date(item.updated_at).toLocaleString("zh-HK")}
+                        </span>
+                      </div>
+
+                      {item.latest_version && (
+                        <div className="mt-4 grid gap-3 md:grid-cols-2">
+                          <div className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-3">
+                            <div className="text-[11px] font-bold text-[#52525B] mb-1">抽取原文預覽</div>
+                            <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap break-words text-[11px] text-[#27272A]">
+                              {item.latest_version.extracted_text.slice(0, 2000)}
+                            </pre>
+                          </div>
+                          <div className="rounded-xl border border-[#E4E4E7] bg-white p-3">
+                            <div className="text-[11px] font-bold text-[#52525B] mb-1">正規化後內容預覽</div>
+                            <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap break-words text-[11px] text-[#27272A]">
+                              {item.latest_version.processed_content.slice(0, 2000)}
+                            </pre>
+                          </div>
+                        </div>
+                      )}
+
+                      {item.approval_status === "pending_review" && (
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#F4F4F5] pt-3">
+                          <input
+                            type="text"
+                            value={note}
+                            onChange={(e) => setReviewNotes((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                            placeholder="選填審核備註／退回原因（將顯示給商戶）"
+                            className="min-w-[240px] flex-1 rounded-xl border border-[#E4E4E7] px-3 py-2 text-xs focus:border-[#09090B] focus:outline-none"
+                          />
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={busy === `kb_review_${item.id}`}
+                              onClick={async () => {
+                                setBusy(`kb_review_${item.id}`);
+                                setError("");
+                                setSuccessMsg("");
+                                try {
+                                  const res = await fetch("/api/platform/admin/knowledge-review", {
+                                    method: "POST",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({
+                                      sourceId: item.id,
+                                      versionId: item.latest_version_id,
+                                      decision: "reject",
+                                      reviewNote: note,
+                                    }),
+                                  });
+                                  const body = await res.json();
+                                  if (!res.ok) throw new Error(body.error || "退回失敗");
+                                  setFocusKnowledgeId(null);
+                                  setSuccessMsg("已退回該文件並保留原有線上版本。");
+                                  await loadData();
+                                } catch (err) {
+                                  setError(err instanceof Error ? err.message : "退回失敗");
+                                } finally {
+                                  setBusy("");
+                                }
+                              }}
+                              className="rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                            >
+                              退回
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy === `kb_review_${item.id}`}
+                              onClick={async () => {
+                                setBusy(`kb_review_${item.id}`);
+                                setError("");
+                                setSuccessMsg("");
+                                try {
+                                  const res = await fetch("/api/platform/admin/knowledge-review", {
+                                    method: "POST",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({
+                                      sourceId: item.id,
+                                      versionId: item.latest_version_id,
+                                      decision: "approve",
+                                      reviewNote: note,
+                                    }),
+                                  });
+                                  const body = await res.json();
+                                  if (!res.ok) throw new Error(body.error || "核准失敗");
+                                  setFocusKnowledgeId(null);
+                                  setSuccessMsg("已核准並排入 ElevenLabs 同步佇列。");
+                                  await loadData();
+                                } catch (err) {
+                                  setError(err instanceof Error ? err.message : "核准失敗");
+                                } finally {
+                                  setBusy("");
+                                }
+                              }}
+                              className="rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#27272A] disabled:opacity-50"
+                            >
+                              {busy === `kb_review_${item.id}` ? "處理中…" : "核准並同步至 ElevenLabs"}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         )}
 
         {/* 1. OVERVIEW TAB */}
