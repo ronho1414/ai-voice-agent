@@ -16,6 +16,7 @@ import { MessageInboxPanel } from "@/components/messages/MessageInboxPanel";
 import type { MessageCounts } from "@/lib/platform/messages";
 import { WhatsAppInboxPanel, type WhatsAppCounts } from "@/components/whatsapp/WhatsAppInboxPanel";
 import { CustomerOverviewPanel } from "@/components/dashboard/CustomerOverviewPanel";
+import type { BillingUsageSummary } from "@/lib/platform/usage-metering";
 
 type DashboardIconName = "overview" | "calls" | "appointments" | "messages" | "whatsapp" | "knowledge" | "profile" | "agent";
 type DashboardTab = DashboardIconName;
@@ -92,6 +93,7 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
 
   // Overview data
   const [overview, setOverview] = useState<CustomerOverview | null>(null);
+  const [billingPlan, setBillingPlan] = useState<BillingUsageSummary | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [knowledgeSources, setKnowledgeSources] = useState<KnowledgeSource[]>([]);
@@ -170,10 +172,11 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
     setError("");
     try {
       if (tab === "overview") {
-        const [res, convRes, apptRes] = await Promise.all([
+        const [res, convRes, apptRes, planRes] = await Promise.all([
           fetch("/api/platform/customer/overview", { cache: "no-store" }),
           fetch("/api/platform/customer/conversations", { cache: "no-store" }),
           fetch("/api/platform/customer/appointments", { cache: "no-store" }),
+          fetch("/api/platform/customer/plan", { cache: "no-store" }),
         ]);
         if (!res.ok) throw new Error("無法載入資料，請稍後重試；目前顯示並非最新數據。");
         setOverview(await res.json());
@@ -184,6 +187,9 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
         if (apptRes.ok) {
           const body = await apptRes.json();
           setAppointments(body.appointments || []);
+        }
+        if (planRes.ok) {
+          setBillingPlan(await planRes.json());
         }
       }
       if (tab === "calls") {
@@ -750,6 +756,7 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
         {tab === "overview" && (
           <CustomerOverviewPanel
             overview={overview}
+            billingPlan={billingPlan}
             conversations={conversations}
             appointments={appointments}
             onAppointments={() => setTab("appointments")}

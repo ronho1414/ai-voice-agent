@@ -628,7 +628,7 @@ export function AdminConsole() {
                     value={noteDraft}
                     onChange={(event) => setNoteDraft(event.target.value)}
                     rows={5}
-                    placeholder="例如：Growth 年費預繳之後，語音專員可以講邊幾項優惠。"
+                    placeholder="例如：客戶首次簽約 Growth 方案 6 個月期間適用品牌推出優惠條款。"
                     className="mt-2 w-full resize-y rounded-xl border border-[#E6EBF1] bg-[#F6F9FC] px-3 py-3 text-sm outline-none focus:border-[#635BFF]"
                   />
                   <button

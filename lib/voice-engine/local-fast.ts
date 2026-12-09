@@ -18,7 +18,7 @@ const FIRST_RULES: { intent: Intent; pattern: RegExp }[] = [
   { intent: "greeting", pattern: /^(你好|哈囉|哈啰|hi|hello|hey)[!！?？。.\s]*$/i },
   { intent: "booking_demo", pattern: /預約|約時間|book(?:\s+a)?\s+demo|示範/i },
   { intent: "price_objection", pattern: /太貴|好貴|折扣|優惠|年費|discount|expensive/i },
-  { intent: "navigate_pricing", pattern: /收費|幾錢|價錢|價格|方案|點收費|price|pricing|starter|growth|enterprise/i },
+  { intent: "navigate_pricing", pattern: /收費|幾錢|價錢|價格|方案|點收費|price|pricing|starter|growth|business|enterprise/i },
   { intent: "navigate_advantages", pattern: /知識庫|上傳|pdf|檔案/i },
   { intent: "ask_timeline", pattern: /幾耐|幾日|幾天|onboard|上線|timeline/i },
   { intent: "ask_voice_clone", pattern: /克隆|配音|voice clone|聲音/i },

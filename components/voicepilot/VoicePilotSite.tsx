@@ -9,10 +9,13 @@ import { HomeOpening } from "@/components/voicepilot/HomeOpening";
 import { HomeExamples } from "@/components/voicepilot/HomeExamples";
 import "./home.css";
 import { HomeLower } from "./HomeLower";
+import { PricingSection } from "./PricingSection";
 
 // Keep the existing marketing routes alongside the React homepage.
 const homeStart = VOICEPILOT_MARKUP.indexOf('<div id="page-home"');
 const advantagesStart = VOICEPILOT_MARKUP.indexOf('<div id="page-advantages"');
+const pricingStart = VOICEPILOT_MARKUP.indexOf('<div id="page-pricing"');
+const aboutStart = VOICEPILOT_MARKUP.indexOf('<div id="page-about"');
 const siteHeader = VOICEPILOT_MARKUP.slice(0, homeStart)
   .replace('<header class="', '<header class="orai-site-header ')
   .replace('cursor-pointer text-left">', 'cursor-pointer text-left orai-site-brand"><img class="orai-site-logo" src="/prototype/logo-dark-bg.png" width="76" alt="Orai Service">');
@@ -23,7 +26,8 @@ const pillarsStart = VOICEPILOT_MARKUP.lastIndexOf("<section ", pillarsHeading);
 const metricsStart = VOICEPILOT_MARKUP.indexOf("<!-- 關鍵公司數據里程碑", pillarsHeading);
 const pillars = VOICEPILOT_MARKUP.slice(pillarsStart, metricsStart)
   .replace("<section ", '<section id="service-standards" ') + "</div></section>";
-const otherPages = VOICEPILOT_MARKUP.slice(advantagesStart)
+const advantagesPage = VOICEPILOT_MARKUP.slice(advantagesStart, pricingStart);
+const aboutAndFooter = VOICEPILOT_MARKUP.slice(aboutStart)
   .replace('<footer class="', pillars + '</div><footer class="orai-site-footer ')
   .replace('<span>Orai service</span>\n        <span class="text-slate-300">|</span>', '<a href="/" aria-label="Orai 首頁"><img width="110" src="/prototype/logo-dark-bg.png" alt="Orai"></a>');
 
@@ -98,7 +102,11 @@ export function VoicePilotSite() {
         </div>
         <HomeLower />
       </main>
-      <div className="contents" dangerouslySetInnerHTML={{ __html: otherPages }} />
+      <div className="contents" dangerouslySetInnerHTML={{ __html: advantagesPage }} />
+      <div id="page-pricing" className="page-view-hidden">
+        <PricingSection />
+      </div>
+      <div className="contents" dangerouslySetInnerHTML={{ __html: aboutAndFooter }} />
     </div>
   );
 }

@@ -488,6 +488,30 @@ export function installHomepageActionHandlers(doc: Document, win: OraiWindow): v
         updatedFields.push("requestVoiceSample");
       }
 
+      const planEl = doc.getElementById("selected-plan") as HTMLSelectElement | HTMLInputElement | null;
+      const ignoredFields: string[] = [];
+      if (selectedPlan) {
+        const lowerPlan = selectedPlan.toLowerCase();
+        const normalizedPlan = lowerPlan.includes("starter") || lowerPlan.includes("入門")
+          ? "starter"
+          : lowerPlan.includes("growth") || lowerPlan.includes("成長") || lowerPlan.includes("增長")
+            ? "growth"
+            : lowerPlan.includes("business") || lowerPlan.includes("商業") || lowerPlan.includes("企業")
+              ? "business"
+              : lowerPlan.includes("custom") || lowerPlan.includes("自訂") || lowerPlan.includes("客製")
+                ? "custom"
+                : selectedPlan;
+        if (planEl && "value" in planEl) {
+          if (planEl.value !== normalizedPlan) {
+            planEl.value = normalizedPlan;
+            planEl.dispatchEvent(new Event("change", { bubbles: true }));
+            updatedFields.push("selectedPlan");
+          }
+        } else {
+          ignoredFields.push("selectedPlan");
+        }
+      }
+
       const currentState = {
         companyName: readInputValue(doc, "company-name"),
         contactPerson: readInputValue(doc, "contact-person"),
@@ -495,6 +519,7 @@ export function installHomepageActionHandlers(doc: Document, win: OraiWindow): v
         websiteUrl: readInputValue(doc, "website-url"),
         addons: checkedLabels,
         requestVoiceSample: Boolean(sampleBox?.checked),
+        ...(planEl && "value" in planEl ? { selectedPlan: planEl.value } : {}),
       };
 
       const missingRequiredForSubmit: string[] = [];
@@ -502,9 +527,6 @@ export function installHomepageActionHandlers(doc: Document, win: OraiWindow): v
       if (!currentState.contactPerson) missingRequiredForSubmit.push("contactPerson");
       if (!currentState.contactPhone) missingRequiredForSubmit.push("contactPhone");
       if (!currentState.websiteUrl) missingRequiredForSubmit.push("websiteUrl");
-
-      const ignoredFields: string[] = [];
-      if (selectedPlan) ignoredFields.push("selectedPlan");
 
       const hasValidationErrors = Object.keys(validationErrors).length > 0;
       const status = hasValidationErrors

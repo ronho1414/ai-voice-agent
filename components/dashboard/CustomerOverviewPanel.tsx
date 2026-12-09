@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import type { Appointment, Conversation, CustomerOverview } from "@/lib/platform/types";
+import type { BillingUsageSummary } from "@/lib/platform/usage-metering";
+import { getPlanById } from "@/lib/pricing/catalog";
 
 type RangeDays = 7 | 14;
 type SeriesKey = "all" | "phone" | "whatsapp" | "web" | "appointments";
@@ -98,6 +100,7 @@ function callStatus(status: Conversation["status"]): { label: string; done: bool
 
 export function CustomerOverviewPanel({
   overview,
+  billingPlan = null,
   conversations,
   appointments,
   onAppointments,
@@ -106,6 +109,7 @@ export function CustomerOverviewPanel({
   onAgent,
 }: {
   overview: CustomerOverview | null;
+  billingPlan?: BillingUsageSummary | null;
   conversations: Conversation[];
   appointments: Appointment[];
   onAppointments: () => void;
@@ -257,6 +261,206 @@ export function CustomerOverviewPanel({
         <StatCard label="本月互動總時長" value={minutes} unit="分鐘" note={`已載入對話平均 ${averageSeconds} 秒 / 宗`} icon="clock" />
         <StatCard label="預約請求總數" value={appointmentTotal} unit="筆" note={pending === 0 ? "所有預約皆已處理妥當" : `${pending} 項待確認`} icon="calendar" />
       </div>
+
+      {billingPlan ? (
+        <section aria-label="方案與本月用量" className="rounded-xl border border-[#E0E4EB] bg-white p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E0E4EB] pb-3">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-[15px] font-semibold">方案合約與本月用量（{billingPlan.billingPeriod}）</h3>
+                {billingPlan.assigned && billingPlan.subscription ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#E3EDFC] px-2.5 py-0.5 text-[11px] font-medium text-[#2563EB]">
+                    {billingPlan.subscription.plan_label || billingPlan.subscription.plan_id.toUpperCase()}
+                    {billingPlan.subscription.launch_offer_applied ? " · 品牌推出優惠合約" : ""}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center rounded-full bg-[#F0F3F8] px-2.5 py-0.5 text-[11px] text-[#657084]">
+                    尚未綁定正式月費方案
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 text-[11px] text-[#657084]">
+                {billingPlan.assigned && billingPlan.subscription
+                  ? `計費週期為每月 ${billingPlan.subscription.billing_cycle_day} 日起，顯示金額按貴司已簽署之實際合約月費計算。`
+                  : "目前僅顯示已接駁渠道錄得之真實用量，並無顯示任何虛構方案或額度。如需配置方案合約，請聯絡 ORAI 顧問團隊。"}
+              </p>
+            </div>
+            {billingPlan.assigned && billingPlan.subscription ? (
+              <div className="text-right">
+                <p className="text-[11px] text-[#657084]">已協定月費</p>
+                <p className="text-lg font-bold text-[#20293B]">
+                  HK${billingPlan.subscription.contracted_monthly_price_hkd.toLocaleString("en-US")}
+                  <span className="text-[11px] font-normal text-[#657084]"> / 月</span>
+                </p>
+              </div>
+            ) : null}
+          </div>
+
+          {billingPlan.alerts.length > 0 ? (
+            <div className="mt-3 space-y-1.5">
+              {billingPlan.alerts.map((alert) => (
+                <div
+                  key={`${alert.metricType}-${alert.thresholdPercent}`}
+                  className={`rounded-lg border px-3 py-2 text-[12px] ${
+                    alert.level === "limit_100"
+                      ? "border-[#E9D5A1] bg-[#FEF9EC] text-[#92400E]"
+                      : "border-[#C7DBFC] bg-[#F4F8FE] text-[#1E40AF]"
+                  }`}
+                >
+                  {alert.message}
+                </div>
+              ))}
+            </div>
+          ) : null}
+
+          {billingPlan.assigned && billingPlan.subscription ? (
+            <div className="mt-3 grid gap-3 lg:grid-cols-3">
+              <div className="rounded-lg border border-[#E0E4EB] bg-[#F7F8FA] p-3">
+                <div className="flex items-center justify-between text-[12px]">
+                  <span className="font-medium text-[#20293B]">AI 語音通話額度</span>
+                  <span className="font-semibold text-[#20293B]">
+                    {billingPlan.voice.usedMinutesExact} / {billingPlan.voice.includedMinutes.toLocaleString("en-US")} 分鐘
+                  </span>
+                </div>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#E0E4EB]">
+                  <div
+                    className={`h-full rounded-full ${
+                      billingPlan.voice.utilizationPercent >= 100
+                        ? "bg-[#B45309]"
+                        : billingPlan.voice.utilizationPercent >= 80
+                          ? "bg-[#2563EB]"
+                          : "bg-[#25B879]"
+                    }`}
+                    style={{ width: `${Math.min(100, Math.round(billingPlan.voice.utilizationPercent))}%` }}
+                  />
+                </div>
+                <div className="mt-2 flex items-center justify-between text-[11px] text-[#657084]">
+                  <span>餘額 {billingPlan.voice.remainingMinutesExact} 分鐘（{billingPlan.voice.utilizationPercent}%）</span>
+                  <span>
+                    {billingPlan.voice.overageMinutesExact > 0
+                      ? `額外 ${billingPlan.voice.overageMinutesExact} 分（約 HK$${billingPlan.voice.estimatedOverageHkd.toFixed(2)}）`
+                      : `額外收費 HK$${Number(billingPlan.subscription.overage_voice_rate_hkd).toFixed(2)}／分`}
+                  </span>
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-[#E0E4EB] bg-[#F7F8FA] p-3">
+                <div className="flex items-center justify-between text-[12px]">
+                  <span className="font-medium text-[#20293B]">AI 文字回覆額度</span>
+                  <span className="font-semibold text-[#20293B]">
+                    {billingPlan.text.usedReplies.toLocaleString("en-US")} / {billingPlan.text.includedReplies.toLocaleString("en-US")} 則
+                  </span>
+                </div>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#E0E4EB]">
+                  <div
+                    className={`h-full rounded-full ${
+                      billingPlan.text.utilizationPercent >= 100
+                        ? "bg-[#B45309]"
+                        : billingPlan.text.utilizationPercent >= 80
+                          ? "bg-[#2563EB]"
+                          : "bg-[#25B879]"
+                    }`}
+                    style={{ width: `${Math.min(100, Math.round(billingPlan.text.utilizationPercent))}%` }}
+                  />
+                </div>
+                <div className="mt-2 flex items-center justify-between text-[11px] text-[#657084]">
+                  <span>
+                    WhatsApp AI {billingPlan.text.whatsappAiReplies} · 網頁文字 {billingPlan.text.webTextReplies}（餘 {billingPlan.text.remainingReplies.toLocaleString("en-US")} 則）
+                  </span>
+                  <span>
+                    {billingPlan.text.overageReplies > 0
+                      ? `額外 ${billingPlan.text.overageReplies} 則（約 HK$${billingPlan.text.estimatedOverageHkd.toFixed(2)}）`
+                      : `額外收費 HK$${Number(billingPlan.subscription.overage_text_rate_hkd).toFixed(2)}／則`}
+                  </span>
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-[#E0E4EB] bg-[#F7F8FA] p-3 text-[11px] text-[#657084] space-y-1">
+                {(() => {
+                  const catalogPlan = getPlanById(billingPlan.subscription.plan_id);
+                  if (!catalogPlan) return null;
+                  return (
+                    <>
+                      <div className="flex justify-between gap-2 text-[#20293B]">
+                        <span>方案語言配置</span>
+                        <strong className="font-semibold text-right">{catalogPlan.languageLabel["zh-HK"]}</strong>
+                      </div>
+                      <div className="flex justify-between gap-2 text-[#20293B]">
+                        <span>方案通訊渠道</span>
+                        <strong className="font-semibold text-right">{catalogPlan.channelLabel["zh-HK"]}</strong>
+                      </div>
+                    </>
+                  );
+                })()}
+                <div className="flex justify-between gap-2 text-[#20293B]">
+                  <span>首次合約期</span>
+                  <strong className="font-semibold">
+                    {billingPlan.subscription.contract_start_date && billingPlan.subscription.contract_end_date
+                      ? `${billingPlan.subscription.contract_start_date} 至 ${billingPlan.subscription.contract_end_date}`
+                      : `${billingPlan.subscription.initial_contract_months} 個月`}
+                  </strong>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span>優惠到期日後標準月費</span>
+                  <span>
+                    {billingPlan.subscription.promo_expires_at
+                      ? `${billingPlan.subscription.promo_expires_at} 起 HK$${billingPlan.subscription.standard_monthly_price_hkd.toLocaleString("en-US")}/月`
+                      : `HK$${billingPlan.subscription.standard_monthly_price_hkd.toLocaleString("en-US")}/月`}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span>包含每月人工調校時間</span>
+                  <span>{billingPlan.subscription.included_config_minutes} 分鐘（額外 HK${Number(billingPlan.subscription.overage_config_rate_hkd)}／小時）</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span>一次性部署費</span>
+                  <span>
+                    HK${billingPlan.subscription.deployment_fee_hkd.toLocaleString("en-US")}（{billingPlan.subscription.deployment_fee_status}）
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span>超額控制政策</span>
+                  <span>
+                    {billingPlan.subscription.overage_policy === "capped_overage"
+                      ? `批核上限 HK$${billingPlan.subscription.approved_overage_cap_hkd ?? 0}`
+                      : billingPlan.subscription.overage_policy === "hard_pause_pending_review"
+                        ? "達額度暫停待確認"
+                        : "只作提醒（不會自動無限扣費）"}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-lg border border-[#E0E4EB] bg-[#F7F8FA] p-3 text-[12px]">
+                <span className="text-[#657084]">本月實測已接通語音時長（精確秒數換算）</span>
+                <p className="mt-1 text-lg font-semibold text-[#20293B]">
+                  {billingPlan.voice.usedMinutesExact} 分鐘
+                  <span className="ml-2 text-[11px] font-normal text-[#657084]">（共 {billingPlan.voice.usedSeconds} 秒／{billingPlan.voice.conversationCount} 通）</span>
+                </p>
+              </div>
+              <div className="rounded-lg border border-[#E0E4EB] bg-[#F7F8FA] p-3 text-[12px]">
+                <span className="text-[#657084]">本月實測 WhatsApp AI 文字回覆</span>
+                <p className="mt-1 text-lg font-semibold text-[#20293B]">
+                  {billingPlan.text.whatsappAiReplies} 則
+                  <span className="ml-2 text-[11px] font-normal text-[#657084]">（已撇除客人來訊、真人客服回覆及失敗／範本訊息）</span>
+                </p>
+              </div>
+            </div>
+          )}
+
+          {billingPlan.unmeasuredSources.length > 0 ? (
+            <div className="mt-3 border-t border-[#E0E4EB] pt-2 text-[11px] text-[#657084]">
+              <p className="font-medium text-[#20293B]">計量範圍說明（保持實事求是）：</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                {billingPlan.unmeasuredSources.map((note) => (
+                  <li key={note}>{note}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       <div className="grid gap-3 xl:grid-cols-[1.4fr_1fr]">
         <section className="rounded-xl border border-[#E0E4EB] bg-white p-4">
