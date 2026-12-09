@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useCallback, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, useCallback, type ChangeEvent, type FormEvent } from "react";
+import Image from "next/image";
 import { BEAUTY_WINDOWS } from "@/lib/beauty/catalog";
 import type {
   Conversation,
@@ -14,8 +15,21 @@ import { CustomerAgentPanel, MANAGED_REFRESH_EVENT, NotificationBell } from "@/c
 import { MessageInboxPanel } from "@/components/messages/MessageInboxPanel";
 import type { MessageCounts } from "@/lib/platform/messages";
 import { WhatsAppInboxPanel, type WhatsAppCounts } from "@/components/whatsapp/WhatsAppInboxPanel";
+import { CustomerOverviewPanel } from "@/components/dashboard/CustomerOverviewPanel";
 
 type DashboardIconName = "overview" | "calls" | "appointments" | "messages" | "whatsapp" | "knowledge" | "profile" | "agent";
+type DashboardTab = DashboardIconName;
+
+const DASHBOARD_NAV: { id: DashboardTab; label: string; hint: string }[] = [
+  { id: "overview", label: "營運總覽", hint: "業務數據及 AI 使用概況" },
+  { id: "calls", label: "通話紀錄", hint: "錄音、逐字稿及摘要" },
+  { id: "appointments", label: "預約管理", hint: "客戶預約及跟進" },
+  { id: "messages", label: "留言跟進", hint: "AI 收集嘅留言及待辦事項" },
+  { id: "whatsapp", label: "WhatsApp", hint: "即時對話及真人接管" },
+  { id: "knowledge", label: "知識庫", hint: "FAQ 及 AI 參考資料" },
+  { id: "profile", label: "商戶資料", hint: "公司及營業資訊" },
+  { id: "agent", label: "AI 專員", hint: "聲線、語氣及 Agent 偏好" },
+];
 
 type ConversationTranscriptTurn = {
   role: string;
@@ -43,6 +57,15 @@ function readOptionalTranscript(conversation: Conversation): ConversationTranscr
 }
 
 function DashboardIcon({ name, className = "h-5 w-5" }: { name: DashboardIconName; className?: string }) {
+  if (name === "whatsapp") {
+    return (
+      <svg aria-hidden="true" viewBox="-2 -2 20 20" className={className} fill="currentColor">
+        {/* WhatsApp glyph from Bootstrap Icons (MIT). */}
+        <path d="M13.601 2.326A7.85 7.85 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.9 7.9 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.9 7.9 0 0 0 13.6 2.326zM7.994 14.521a6.6 6.6 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.56 6.56 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592m3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.73.73 0 0 0-.529.247c-.182.198-.691.677-.691 1.654s.71 1.916.81 2.049c.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232" />
+      </svg>
+    );
+  }
+
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" className={className} {...common}>
@@ -50,7 +73,6 @@ function DashboardIcon({ name, className = "h-5 w-5" }: { name: DashboardIconNam
       {name === "calls" && <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8 8.9a16 16 0 0 0 6 6l1.2-1.3a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.8 2.1Z"/>}
       {name === "appointments" && <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M9 15l2 2 4-4"/></>}
       {name === "messages" && <><path d="M4 5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H8l-4 3V7a2 2 0 0 1 2-2Z"/><path d="M8 10h8M8 14h5"/></>}
-      {name === "whatsapp" && <><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 20l1.1-5.1A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8.5 9.5c.3 1.8 2.2 3.7 4 4l1.1-.8c.3-.2.7-.2 1 0l1.2.7"/></>}
       {name === "knowledge" && <><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h7"/></>}
       {name === "profile" && <><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2"/></>}
       {name === "agent" && <><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 3v4M9 13h.01M15 13h.01M9 17h6"/><circle cx="12" cy="3" r="1"/></>}
@@ -63,7 +85,9 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
   const [authenticated, setAuthenticated] = useState(false);
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
-  const [tab, setTab] = useState<"overview" | "calls" | "appointments" | "messages" | "whatsapp" | "knowledge" | "profile" | "agent">("overview");
+  const [tab, setTab] = useState<DashboardTab>("overview");
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef<HTMLDivElement>(null);
 
   // Overview data
   const [overview, setOverview] = useState<CustomerOverview | null>(null);
@@ -145,9 +169,21 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
     setError("");
     try {
       if (tab === "overview") {
-        const res = await fetch("/api/platform/customer/overview", { cache: "no-store" });
+        const [res, convRes, apptRes] = await Promise.all([
+          fetch("/api/platform/customer/overview", { cache: "no-store" }),
+          fetch("/api/platform/customer/conversations", { cache: "no-store" }),
+          fetch("/api/platform/customer/appointments", { cache: "no-store" }),
+        ]);
         if (!res.ok) throw new Error("無法載入資料，請稍後重試；目前顯示並非最新數據。");
-        if (res.ok) setOverview(await res.json());
+        setOverview(await res.json());
+        if (convRes.ok) {
+          const body = await convRes.json();
+          setConversations(body.conversations || []);
+        }
+        if (apptRes.ok) {
+          const body = await apptRes.json();
+          setAppointments(body.appointments || []);
+        }
       }
       if (tab === "calls") {
         const res = await fetch("/api/platform/customer/conversations", { cache: "no-store" });
@@ -244,6 +280,22 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
     };
   }, [authenticated, whatsappTextInboxEnabled]);
 
+  useEffect(() => {
+    if (!accountOpen) return;
+    function onPointerDown(event: MouseEvent) {
+      if (!accountRef.current?.contains(event.target as Node)) setAccountOpen(false);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setAccountOpen(false);
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [accountOpen]);
+
   async function handleLogin(e: FormEvent) {
     e.preventDefault();
     setBusy("login");
@@ -269,6 +321,7 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
   }
 
   async function handleLogout() {
+    setAccountOpen(false);
     const res = await fetch("/api/platform/auth/session", { method: "DELETE" }); if (res.ok) setAuthenticated(false); else setError("登出失敗，請重試");
   }
 
@@ -460,33 +513,36 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
   // Customer Login Form
   if (!authenticated) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-[#FAFAFA] p-4 text-[#09090B]">
-        <div className="w-full max-w-md bg-white border border-[#E4E4E7] rounded-3xl p-8 shadow-stripe-md">
-          <div className="flex items-center gap-2 mb-6">
-            <span className="w-8 h-8 rounded-lg bg-[#09090B] text-white flex items-center justify-center font-extrabold text-sm">
-              O
-            </span>
-            <span className="font-extrabold text-lg tracking-tight">Orai Service</span>
-          </div>
+      <main className="flex min-h-screen items-center justify-center bg-[#F0F3F8] p-4 text-[13px] text-[#20293B]">
+        <div className="w-full max-w-md rounded-md border border-[#E0E4EB] bg-white p-6">
+          <Image
+            src="/prototype/logo-dark-bg.png"
+            alt="orai"
+            width={2400}
+            height={1130}
+            priority
+            unoptimized
+            className="mb-5 h-9 w-auto"
+          />
 
-          <h1 className="text-2xl font-extrabold tracking-tight">商戶管理登入</h1>
-          <p className="mt-1.5 text-xs text-[#52525B]">
+          <h1 className="text-[15px] font-semibold">商戶管理登入</h1>
+          <p className="mt-1 text-[12px] leading-5 text-[#657084]">
             專為香港美容美甲、診所及中小企商戶打造的 AI 智能前台儀表板。
           </p>
 
-          <div className="mt-4 p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-xs leading-relaxed">
+          <div className="mt-4 rounded-md border border-[#E0E4EB] bg-[#F7F8FA] p-3 text-[12px] leading-5 text-[#657084]">
             使用 Orai 管理員為你建立嘅 Supabase Auth 電郵及密碼登入。帳戶必須已綁定有效商戶權限。
           </div>
 
           {error && (
-            <div className="mt-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+            <div className="mt-4 rounded-md border border-rose-200 bg-rose-50 p-3 text-[12px] font-medium text-rose-700">
               {error}
             </div>
           )}
 
-          <form onSubmit={handleLogin} className="mt-6 space-y-4">
+          <form onSubmit={handleLogin} className="mt-5 space-y-3">
             <div>
-              <label className="block text-xs font-bold text-[#52525B] uppercase mb-1.5" htmlFor="cust-email">
+              <label className="mb-1 block text-[12px] text-[#657084]" htmlFor="cust-email">
                 登入電郵
               </label>
               <input
@@ -496,12 +552,12 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
                 placeholder="name@business.hk"
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] text-sm focus:outline-none focus:border-[#09090B]"
+                className="w-full rounded-md border border-[#E0E4EB] bg-white px-3 py-2 text-[13px] text-[#20293B] outline-none focus:border-[#2563EB]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#52525B] uppercase mb-1.5" htmlFor="cust-pwd">
+              <label className="mb-1 block text-[12px] text-[#657084]" htmlFor="cust-pwd">
                 登入密碼 / 存取碼
               </label>
               <input
@@ -510,21 +566,21 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
                 value={loginPassword}
                 onChange={(e) => setLoginPassword(e.target.value)}
                 placeholder="請輸入密碼"
-                className="w-full px-4 py-3 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] text-sm focus:outline-none focus:border-[#09090B]"
+                className="w-full rounded-md border border-[#E0E4EB] bg-white px-3 py-2 text-[13px] text-[#20293B] outline-none focus:border-[#2563EB]"
               />
             </div>
 
             <button
               type="submit"
               disabled={busy === "login"}
-              className="w-full py-3 rounded-xl bg-[#09090B] hover:bg-[#27272A] text-white font-bold text-sm transition-colors disabled:opacity-50"
+              className="w-full rounded-md bg-[#2563EB] py-2 text-[13px] font-medium text-white hover:bg-[#1D4FD7] disabled:opacity-50"
             >
               {busy === "login" ? "登入中…" : "進入商戶儀表板"}
             </button>
           </form>
 
-          <div className="mt-6 pt-4 border-t border-[#E4E4E7] text-center">
-            <a href="/admin" className="text-xs font-semibold text-[#52525B] hover:underline">
+          <div className="mt-5 border-t border-[#E0E4EB] pt-3 text-center">
+            <a href="/admin" className="text-[12px] text-[#2563EB] hover:underline">
               總管理員入口（Orai Admin）→
             </a>
           </div>
@@ -533,161 +589,84 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
     );
   }
 
+  const visibleNav = whatsappTextInboxEnabled
+    ? DASHBOARD_NAV
+    : DASHBOARD_NAV.filter((item) => item.id !== "whatsapp");
+  const currentNav = visibleNav.find((item) => item.id === tab) ?? visibleNav[0];
+
   // Authenticated Customer Dashboard
   return (
-    <div className="min-h-screen bg-[#FAFAFA] flex flex-col md:flex-row text-[#09090B]">
-      {/* Sidebar */}
-      <aside className="w-full md:w-64 bg-white border-r border-[#E4E4E7] flex flex-col shrink-0">
-        <div className="p-6 border-b border-[#E4E4E7]">
-          <div className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-lg bg-[#09090B] text-white flex items-center justify-center font-extrabold text-sm">
-              O
-            </span>
-            <div>
-              <div className="font-extrabold text-base tracking-tight leading-none truncate max-w-[150px]">
-                {overview?.organization.name || "商戶儀表板"}
-              </div>
-              <div className="text-[11px] font-semibold text-[#71717A] mt-0.5">Customer Portal</div>
-            </div>
-          </div>
+    <div className="prototype-shell fixed inset-0 flex flex-col overflow-hidden bg-white text-[13px] text-[#20293B] lg:flex-row">
+      <nav aria-label="功能導航" className="relative z-30 flex h-16 w-full shrink-0 flex-row items-center overflow-x-auto bg-[#F0F3F8] px-2 lg:h-full lg:w-[144px] lg:flex-col lg:items-stretch lg:overflow-visible lg:py-2.5">
+        <div className="hidden h-9 w-full shrink-0 items-center justify-center lg:mb-7 lg:flex">
+          <Image src="/prototype/logo-dark-bg.png" alt="orai" width={2400} height={1130} priority unoptimized className="h-9 w-auto" />
         </div>
-
-        <nav className="p-4 space-y-1 flex-1">
-          <button
-            type="button"
-            onClick={() => setTab("overview")}
-            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors text-left ${
-              tab === "overview" ? "bg-[#09090B] text-white" : "text-[#52525B] hover:bg-[#F4F4F5]"
-            }`}
-          >
-            <DashboardIcon name="overview" />
-            <span>營業總覽 (Overview)</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTab("calls")}
-            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors text-left ${
-              tab === "calls" ? "bg-[#09090B] text-white" : "text-[#52525B] hover:bg-[#F4F4F5]"
-            }`}
-          >
-            <DashboardIcon name="calls" />
-            <span>通話紀錄 (Call History)</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTab("appointments")}
-            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors text-left ${
-              tab === "appointments" ? "bg-[#09090B] text-white" : "text-[#52525B] hover:bg-[#F4F4F5]"
-            }`}
-          >
-            <DashboardIcon name="appointments" />
-            <span>預約管理 (Appointments)</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTab("messages")}
-            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors text-left ${
-              tab === "messages" ? "bg-[#09090B] text-white" : "text-[#52525B] hover:bg-[#F4F4F5]"
-            }`}
-          >
-            <DashboardIcon name="messages" />
-            <span className="flex-1">留言及跟進</span>
-            {pendingMessageCount !== null && pendingMessageCount > 0 && (
-              <span
-                aria-label={`待處理 ${pendingMessageCount} 則`}
-                className={`min-w-[1.25rem] rounded-full px-1.5 py-0.5 text-center text-[10px] font-extrabold ${
-                  tab === "messages" ? "bg-white text-[#09090B]" : "bg-[#09090B] text-white"
+        <div className="flex flex-row gap-0.5 lg:flex-col">
+          {visibleNav.map((item) => {
+            const active = tab === item.id;
+            const badge = item.id === "messages" ? pendingMessageCount : item.id === "whatsapp" ? pendingWhatsAppCount : null;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setAccountOpen(false);
+                  setTab(item.id);
+                }}
+                aria-current={active ? "page" : undefined}
+                className={`group relative flex flex-col items-center gap-1 rounded-md px-1 py-1.5 ${
+                  active ? "bg-[#E3EDFC] text-[#2563EB]" : "text-[#7C8798] hover:bg-white/80 hover:text-[#20293B]"
                 }`}
               >
-                {pendingMessageCount > 99 ? "99+" : pendingMessageCount}
-              </span>
-            )}
-          </button>
-
-          {whatsappTextInboxEnabled && (
-          <button
-            type="button"
-            onClick={() => setTab("whatsapp")}
-            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors text-left ${
-              tab === "whatsapp" ? "bg-[#09090B] text-white" : "text-[#52525B] hover:bg-[#F4F4F5]"
-            }`}
-          >
-            <DashboardIcon name="whatsapp" />
-            <span className="flex-1">WhatsApp Inbox</span>
-            {pendingWhatsAppCount !== null && pendingWhatsAppCount > 0 && (
-              <span
-                aria-label={`WhatsApp 未讀 ${pendingWhatsAppCount} 則`}
-                className={`min-w-[1.25rem] rounded-full px-1.5 py-0.5 text-center text-[10px] font-extrabold ${
-                  tab === "whatsapp" ? "bg-white text-[#09090B]" : "bg-[#09090B] text-white"
-                }`}
-              >
-                {pendingWhatsAppCount > 99 ? "99+" : pendingWhatsAppCount}
-              </span>
-            )}
-          </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setTab("knowledge")}
-            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors text-left ${
-              tab === "knowledge" ? "bg-[#09090B] text-white" : "text-[#52525B] hover:bg-[#F4F4F5]"
-            }`}
-          >
-            <DashboardIcon name="knowledge" />
-            <span>知識庫及 FAQ</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTab("profile")}
-            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors text-left ${
-              tab === "profile" ? "bg-[#09090B] text-white" : "text-[#52525B] hover:bg-[#F4F4F5]"
-            }`}
-          >
-            <DashboardIcon name="profile" />
-            <span>商戶資料 (Business Profile)</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTab("agent")}
-            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors text-left ${
-              tab === "agent" ? "bg-[#09090B] text-white" : "text-[#52525B] hover:bg-[#F4F4F5]"
-            }`}
-          >
-            <DashboardIcon name="agent" />
-            <span>我的 AI 專員</span>
-          </button>
-        </nav>
-
-        <div className="p-4 border-t border-[#E4E4E7]">
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="w-full py-2 rounded-xl border border-[#E4E4E7] bg-white text-xs font-bold text-[#52525B] hover:bg-slate-50 transition-colors"
-          >
-            登出商戶後台
-          </button>
+                <span className="relative">
+                  <DashboardIcon name={item.id} className="h-[22px] w-[22px] shrink-0" />
+                  {badge !== null && badge > 0 && (
+                    <span className="absolute -right-2.5 -top-1.5 min-w-[14px] rounded-full bg-[#2563EB] px-1 text-center text-[9px] font-semibold leading-[14px] text-white">
+                      {badge > 99 ? "99+" : badge}
+                    </span>
+                  )}
+                </span>
+                <span className="max-w-full truncate text-[11px] leading-none">{item.label}</span>
+                <span role="tooltip" className="pointer-events-none absolute left-full top-1/2 z-40 ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-md bg-[#20293B] px-2 py-1 text-left text-[11px] leading-4 text-white group-hover:block group-focus-visible:block">
+                  {item.label}
+                  <span className="block text-[10px] text-[#C5CDD8]">{item.hint}</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
-      </aside>
+      </nav>
 
-      {/* Content Area */}
-      <main className="flex-1 p-6 sm:p-10 max-w-6xl w-full">
-        <div className="mb-7 flex items-center justify-between gap-4">
-          <div className="font-bold text-base">Orai 客戶管理後台</div>
-          <div className="flex items-center gap-3">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <header className="relative flex h-12 shrink-0 items-center justify-between border-b border-[#E0E4EB] bg-white px-4">
+          <h1 className="truncate text-[13px] font-semibold">{currentNav.label}</h1>
+          <div className="flex items-center gap-1">
             <NotificationBell
               onOpenRequest={openManagedRequest}
               onOpenMessage={openInboxMessage}
               onOpenWhatsApp={whatsappTextInboxEnabled ? openWhatsAppInbox : undefined}
             />
-            <span className="rounded-full bg-sky-100 px-3 py-1 text-[11px] font-bold text-sky-700">商戶專屬</span>
+            <div ref={accountRef} className="relative">
+              <button
+                type="button"
+                aria-expanded={accountOpen}
+                aria-label="帳戶選單"
+                onClick={() => setAccountOpen((open) => !open)}
+                className="rounded-md px-2 py-1 text-[12px] text-[#20293B] hover:bg-[#F0F3F8]"
+              >
+                {overview?.organization.name || "商戶"}
+              </button>
+              {accountOpen && (
+                <div className="absolute right-0 top-9 z-40 w-48 rounded-md border border-[#E0E4EB] bg-white p-2 shadow-stripe-sm">
+                  <button type="button" onClick={() => void handleLogout()} className="w-full rounded px-2 py-1.5 text-left text-[12px] text-[#20293B] hover:bg-[#F7F8FA]">
+                    登出
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        </header>
+      <main className={tab === "whatsapp" ? "min-h-0 flex-1 overflow-hidden" : tab === "overview" ? "min-h-0 flex-1 overflow-y-auto bg-[#F7F8FA] p-4 sm:p-5" : "min-h-0 flex-1 overflow-y-auto bg-white p-5"}>
         {error && (
           <div className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
             {error}
@@ -701,84 +680,15 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
 
         {/* 1. OVERVIEW TAB */}
         {tab === "overview" && (
-          <div className="space-y-6">
-            <header>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                {overview?.organization.name}
-              </h1>
-              <p className="text-xs text-[#52525B] mt-1">
-                本月 AI 語音專員接待數據、預約概覽與通話總時長。
-              </p>
-            </header>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl">
-              <div className="p-5 rounded-2xl bg-white border border-[#E4E4E7] shadow-stripe-sm">
-                <DashboardIcon name="calls" className="h-5 w-5 text-[#09090B]" />
-                <div className="mt-2 text-3xl font-extrabold text-[#09090B]">
-                  {overview?.monthlyConversations ?? "—"}
-                </div>
-                <div className="mt-1 text-xs text-[#71717A]">本月接待通話</div>
-              </div>
-
-              <div className="p-5 rounded-2xl bg-white border border-[#E4E4E7] shadow-stripe-sm">
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 text-[#09090B]" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                <div className="mt-2 text-3xl font-extrabold text-[#09090B]">
-                  {overview?.totalCallMinutes ?? "—"}
-                </div>
-                <div className="mt-1 text-xs text-[#71717A]">本月通話分鐘</div>
-              </div>
-
-              <div className="p-5 rounded-2xl bg-white border border-[#E4E4E7] shadow-stripe-sm">
-                <DashboardIcon name="appointments" className="h-5 w-5 text-[#09090B]" />
-                <div className="mt-2 text-3xl font-extrabold text-[#09090B]">
-                  {overview?.totalAppointments ?? "—"}
-                </div>
-                <div className="mt-1 text-xs text-[#71717A]">預約請求（{overview?.pendingAppointments ?? "—"} 項待確認）</div>
-              </div>
-
-              <div className="p-5 rounded-2xl bg-white border border-[#E4E4E7] shadow-stripe-sm">
-                <DashboardIcon name="agent" className="h-5 w-5 text-[#09090B]" />
-                <div className="mt-2 text-2xl font-extrabold text-[#09090B]">
-                  {overview?.agentStatus === "active"
-                    ? "已啟用"
-                    : overview?.agentStatus === "inactive" ? "已暫停" : "尚待設定"}
-                </div>
-                <div className="mt-1 text-xs text-[#71717A] truncate">
-                  {overview?.agentName || "AI 專員"}
-                </div>
-              </div>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-white border border-[#E4E4E7] shadow-stripe-sm">
-              <h2 className="text-base font-extrabold mb-3">日常操作快捷入口</h2>
-              <div className="grid sm:grid-cols-3 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setTab("appointments")}
-                  className="p-4 rounded-xl border border-[#E4E4E7] hover:border-[#09090B] bg-[#FAFAFA] text-left transition-colors"
-                >
-                  <div className="font-extrabold text-xs">處理預約通知 →</div>
-                  <div className="text-[11px] text-[#52525B] mt-1">查看並確認顧客留下的預約資料</div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTab("calls")}
-                  className="p-4 rounded-xl border border-[#E4E4E7] hover:border-[#09090B] bg-[#FAFAFA] text-left transition-colors"
-                >
-                  <div className="font-extrabold text-xs">檢閱通話詳情 →</div>
-                  <div className="text-[11px] text-[#52525B] mt-1">查閱顧客提問內容及 AI 對答紀錄</div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTab("profile")}
-                  className="p-4 rounded-xl border border-[#E4E4E7] hover:border-[#09090B] bg-[#FAFAFA] text-left transition-colors"
-                >
-                  <div className="font-extrabold text-xs">更新營業時間 →</div>
-                  <div className="text-[11px] text-[#52525B] mt-1">確保 AI 專員向顧客解答最新時間</div>
-                </button>
-              </div>
-            </div>
-          </div>
+          <CustomerOverviewPanel
+            overview={overview}
+            conversations={conversations}
+            appointments={appointments}
+            onAppointments={() => setTab("appointments")}
+            onCalls={() => setTab("calls")}
+            onKnowledge={() => setTab("knowledge")}
+            onAgent={() => setTab("agent")}
+          />
         )}
 
         {/* 2. CALL HISTORY TAB */}
@@ -1327,6 +1237,7 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
           />
         )}
       </main>
+      </div>
     </div>
   );
 }
