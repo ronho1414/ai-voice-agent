@@ -15,3 +15,25 @@ test('permanent ownership rejections are acknowledged, transient failures remain
   assert.equal(response.status,200);
   assert.deepEqual(await response.json(),{status:'ownership_conflict'});
 });
+
+test('detects whatsapp, phone, and web channels accurately without storing dynamic variables',async()=>{
+  const waDynEvent={...event,data:{...event.data,conversation_initiation_client_data:{dynamic_variables:{channel:'whatsapp',whatsapp_conversation_id:'wa_123',organization_id:'forged_B'}}}};
+  const waMetaEvent={...event,data:{...event.data,metadata:{...event.data.metadata,whatsapp:{phone_number_id:'123'}},conversation_initiation_client_data:{}}};
+  const phoneMetaEvent={...event,data:{...event.data,metadata:{...event.data.metadata,phone_call:{direction:'inbound'}},conversation_initiation_client_data:{}}};
+
+  for (const [payload, expected] of [
+    [waDynEvent, 'whatsapp'],
+    [waMetaEvent, 'whatsapp'],
+    [phoneMetaEvent, 'phone'],
+    [event, 'web'],
+  ] as const) {
+    let observedChannel = '';
+    const response = await receiveWebhook(request(payload), secret, async (call) => {
+      observedChannel = call.channel;
+      assert.ok(!('organization_id' in call));
+      return 'synced';
+    });
+    assert.equal(response.status, 200);
+    assert.equal(observedChannel, expected);
+  }
+});

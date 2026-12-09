@@ -22,7 +22,7 @@ type DashboardTab = DashboardIconName;
 
 const DASHBOARD_NAV: { id: DashboardTab; label: string; hint: string }[] = [
   { id: "overview", label: "營運總覽", hint: "業務數據及 AI 使用概況" },
-  { id: "calls", label: "通話紀錄", hint: "錄音、逐字稿及摘要" },
+  { id: "calls", label: "對話紀錄", hint: "電話通話、WhatsApp 及網頁紀錄" },
   { id: "appointments", label: "預約管理", hint: "客戶預約及跟進" },
   { id: "messages", label: "留言跟進", hint: "AI 收集嘅留言及待辦事項" },
   { id: "whatsapp", label: "WhatsApp", hint: "即時對話及真人接管" },
@@ -86,6 +86,7 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [tab, setTab] = useState<DashboardTab>("overview");
+  const [callsChannel, setCallsChannel] = useState<"all" | Conversation["channel"]>("all");
   const [accountOpen, setAccountOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
 
@@ -685,26 +686,83 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
             conversations={conversations}
             appointments={appointments}
             onAppointments={() => setTab("appointments")}
-            onCalls={() => setTab("calls")}
+            onCalls={(channel = "all") => {
+              setCallsChannel(channel);
+              setTab("calls");
+            }}
             onKnowledge={() => setTab("knowledge")}
             onAgent={() => setTab("agent")}
           />
         )}
 
-        {/* 2. CALL HISTORY TAB */}
-        {tab === "calls" && (
+        {/* 2. CALL & CONVERSATION HISTORY TAB */}
+        {tab === "calls" && (() => {
+          const phoneCount = conversations.filter((c) => c.channel === "phone").length;
+          const whatsappCount = conversations.filter((c) => c.channel === "whatsapp").length;
+          const webCount = conversations.filter((c) => c.channel === "web").length;
+          const filteredConversations =
+            callsChannel === "all"
+              ? conversations
+              : conversations.filter((c) => c.channel === callsChannel);
+          const channelFilters: { id: "all" | Conversation["channel"]; label: string; count: number; dot?: string }[] = [
+            { id: "all", label: "全部", count: conversations.length },
+            { id: "phone", label: "電話通話", count: phoneCount, dot: "#20293B" },
+            { id: "whatsapp", label: "WhatsApp 訊息", count: whatsappCount, dot: "#25B879" },
+            { id: "web", label: "網頁對話", count: webCount, dot: "#2563EB" },
+          ];
+          const badgeMeta = (channel: Conversation["channel"]) => {
+            if (channel === "phone") return { label: "電話", dot: "#20293B", chip: "bg-[#F0F3F8] text-[#20293B]" };
+            if (channel === "whatsapp") return { label: "WhatsApp", dot: "#25B879", chip: "bg-[#E8F8F0] text-[#178A55]" };
+            return { label: "網頁", dot: "#2563EB", chip: "bg-[#E3EDFC] text-[#2563EB]" };
+          };
+
+          return (
           <div className="space-y-6">
-            <header>
-              <h1 className="text-2xl font-extrabold tracking-tight">通話與對話紀錄</h1>
-              <p className="text-xs text-[#52525B] mt-1">
-                記錄訪客語音諮詢詳情，包括查詢意圖與對答摘錄。
-              </p>
+            <header className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h1 className="text-2xl font-extrabold tracking-tight">對話與通話紀錄</h1>
+                <p className="text-xs text-[#52525B] mt-1">
+                  分別檢視電話通話、WhatsApp 訊息及網頁對話詳情，包括查詢意向與對答摘錄。
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#E4E4E7] bg-[#F7F8FA] p-1">
+                {channelFilters.map((f) => {
+                  const active = callsChannel === f.id;
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setCallsChannel(f.id)}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        active ? "bg-[#20293B] text-white" : "text-[#52525B] hover:bg-white hover:text-[#09090B]"
+                      }`}
+                    >
+                      {f.dot && (
+                        <span
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{ background: active && f.id === "phone" ? "#FFFFFF" : f.dot }}
+                        />
+                      )}
+                      <span>{f.label}</span>
+                      <span className={`text-[11px] ${active ? "text-[#C5CDD8]" : "text-[#71717A]"}`}>
+                        {f.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </header>
 
-            {conversations.length === 0 ? (
+            {filteredConversations.length === 0 ? (
               <div className="p-12 text-center rounded-2xl bg-white border border-[#E4E4E7]">
-                <p className="text-sm font-semibold text-[#52525B]">暫無通話紀錄</p>
-                <p className="text-xs text-[#71717A] mt-1">當有顧客在網站使用 AI 語音接待時，完整通話記錄將顯示在此處。</p>
+                <p className="text-sm font-semibold text-[#52525B]">
+                  {conversations.length === 0 ? "暫無對話紀錄" : "此渠道暫無紀錄"}
+                </p>
+                <p className="text-xs text-[#71717A] mt-1">
+                  {conversations.length === 0
+                    ? "當有顧客透過電話、WhatsApp 或網站與 AI 接待互動時，完整記錄將顯示在此處。"
+                    : "可切換上方「全部」或其他渠道標籤查看其他來源紀錄。"}
+                </p>
               </div>
             ) : (
               <div className="rounded-2xl border border-[#E4E4E7] bg-white overflow-hidden shadow-stripe-sm">
@@ -712,15 +770,17 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
                   <thead>
                     <tr className="border-b border-[#E4E4E7] bg-[#FAFAFA] font-bold text-[#52525B]">
                       <th className="p-4">時間</th>
-                      <th className="p-4">管道</th>
-                      <th className="p-4">通話時長</th>
+                      <th className="p-4">渠道</th>
+                      <th className="p-4">互動時長</th>
                       <th className="p-4">查詢意向</th>
                       <th className="p-4">對話摘錄</th>
                       <th className="p-4">狀態</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E4E4E7]">
-                    {conversations.map((c) => (
+                    {filteredConversations.map((c) => {
+                      const badge = badgeMeta(c.channel);
+                      return (
                       <tr key={c.id} className="hover:bg-[#FAFAFA]">
                         <td className="p-4 whitespace-nowrap text-[#71717A]">
                           {new Date(c.created_at).toLocaleString("zh-HK", {
@@ -730,8 +790,13 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
                             minute: "2-digit",
                           })}
                         </td>
-                        <td className="p-4 font-semibold uppercase">{c.channel}</td>
-                        <td className="p-4">{c.duration_seconds} 秒</td>
+                        <td className="p-4 whitespace-nowrap">
+                          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${badge.chip}`}>
+                            <span className="h-1.5 w-1.5 rounded-full" style={{ background: badge.dot }} />
+                            {badge.label}
+                          </span>
+                        </td>
+                        <td className="p-4 whitespace-nowrap">{c.duration_seconds} 秒</td>
                         <td className="p-4">
                           <span className="font-bold text-[#09090B]">
                             {c.detected_intent || "一般諮詢"}
@@ -779,13 +844,15 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
                           </span>
                         </td>
                       </tr>
-                    ))}
+                    );
+                    })}
                   </tbody>
                 </table>
               </div>
             )}
           </div>
-        )}
+          );
+        })()}
 
         {/* 3. APPOINTMENTS TAB */}
         {tab === "appointments" && (() => {
