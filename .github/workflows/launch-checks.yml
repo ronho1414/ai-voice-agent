@@ -1,0 +1,32 @@
+name: Launch checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run test:domain
+      - run: npm run test:security
+      - run: npm run test:booking
+      - run: npm run test:webhooks
+      - run: npm run test:managed-agent
+      - run: npm run test:messages
+      - run: npm run test:whatsapp
+      - run: npm run test:whatsapp-inbox
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build

@@ -129,37 +129,37 @@
       "intent": "ask_voice_clone",
       "lang": "yue",
       "file": "ask_voice_clone_yue.mp3",
-      "clipText": "Growth 同 Enterprise 可以克隆你哋把品牌真人聲，"
+      "clipText": "我哋可以按企業需要獨立報價加配品牌真人聲線，"
     },
     {
       "intent": "ask_voice_clone",
       "lang": "zh",
       "file": "ask_voice_clone_zh.mp3",
-      "clipText": "Growth 和 Enterprise 可以克隆你们的品牌真人声，"
+      "clipText": "我们可以按企业需要单独报价配置品牌真人声线，"
     },
     {
       "intent": "ask_voice_clone",
       "lang": "en",
       "file": "ask_voice_clone_en.mp3",
-      "clipText": "Growth and Enterprise can clone your brand's real voice,"
+      "clipText": "Custom brand voice configuration can be quoted separately for your business,"
     },
     {
       "intent": "price_objection",
       "lang": "yue",
       "file": "price_objection_yue.mp3",
-      "clipText": "如果你覺得月費有啲高，按年預繳有八折，"
+      "clipText": "新客戶首次簽約可享品牌推出優惠月費，最低合約期為三個月，"
     },
     {
       "intent": "price_objection",
       "lang": "zh",
       "file": "price_objection_zh.mp3",
-      "clipText": "如果你觉得月费有点高，按年预缴有八折，"
+      "clipText": "新客户首次签约可享品牌上线优惠月费，最低合约期为三个月，"
     },
     {
       "intent": "price_objection",
       "lang": "en",
       "file": "price_objection_en.mp3",
-      "clipText": "If the monthly fee feels high, paying yearly is twenty percent off,"
+      "clipText": "New customers enjoy our Launch Offer rate throughout their initial three-month or longer contract,"
     },
     {
       "intent": "booking_demo",

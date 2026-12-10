@@ -1,15 +1,15 @@
 import type { Lang } from "@/lib/voice-engine/types";
 
 const LANGUAGE_RULE: Record<Lang, string> = {
-  yue: "Reply in spoken Hong Kong Cantonese. You may keep natural English business terms such as Demo, PDF, WhatsApp, Starter, Growth, and Enterprise. Use words such as 係、唔係、嘅、咗、喺. Do not use written Chinese.",
+  yue: "Reply in spoken Hong Kong Cantonese. You may keep natural English business terms such as Demo, PDF, WhatsApp, Starter, Growth, and Business. Use words such as 係、唔係、嘅、咗、喺. Do not use written Chinese.",
   zh: "Reply in spoken Mandarin.",
   en: "Reply in spoken English.",
 };
 
 const PRICE_REPLY: Record<Lang, string> = {
-  yue: "呢個價錢我份資料冇寫，我會幫你記錄低，再由團隊跟進。核心基礎部署方案係 HK$8,000 起，每月按實際通話流量計。",
-  zh: "这个价格我的资料里没有，我会记下，再由团队跟进。核心基础部署方案是 HK$8,000 起，每月按实际通话流量计。",
-  en: "That price is not in my notes. I'll record it and have the team follow up. The core plan starts at HK$8,000, then monthly traffic is billed by the minute.",
+  yue: "呢個價錢我份資料冇寫，我會幫你記錄低，再由團隊跟進。我哋標準月費方案有 Starter、Growth 同 Business，品牌推出優惠期內月費由 HK$1,680 起，另加 HK$2,500 起一次性部署費。",
+  zh: "这个价格我的资料里没有，我会记下，再由团队跟进。我们标准月费方案包括 Starter、Growth 和 Business，品牌上线优惠期内月费由 HK$1,680 起，另加 HK$2,500 起一次性部署费。",
+  en: "That specific price is not in my notes. I'll record it and have the team follow up. Our Launch Offer monthly plans—Starter, Growth, and Business—start from HK$1,680 per month plus a one-time deployment fee from HK$2,500.",
 };
 
 const UNKNOWN_REPLY: Record<Lang, string> = {

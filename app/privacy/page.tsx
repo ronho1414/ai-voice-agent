@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { OraiLogo } from "@/components/brand/OraiLogo";
 
 export const metadata: Metadata = {
   title: "私隱政策｜Orai Service",
@@ -12,12 +13,12 @@ export default function PrivacyPage() {
     <main className="min-h-screen bg-[#FAFAFA] text-[#09090B]">
       <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
         <p className="text-sm font-medium text-[#09090B]">
-          <Link href="/" className="underline decoration-[#E4E4E7] underline-offset-4 hover:decoration-[#09090B]">
-            Orai Service
+          <Link href="/" aria-label="Orai Service 首頁" className="inline-flex items-center transition-opacity hover:opacity-85">
+            <OraiLogo className="h-8" priority />
           </Link>
         </p>
         <h1 className="mt-6 text-3xl font-bold tracking-tight sm:text-4xl">私隱政策（Privacy Policy）</h1>
-        <p className="mt-3 text-sm text-[#09090B]">最後更新日期：2026 年 11 月 28 日</p>
+        <p className="mt-3 text-sm text-[#09090B]">最後更新日期：2026 年 12 月 8 日</p>
         <p className="mt-8 text-base leading-relaxed">
           Orai Service（下稱「我們」）重視閣下的個人資料私隱。本政策說明我們在提供網站服務、AI 語音與文字客服方案、預約管理及 WhatsApp 商業訊息整合服務時，如何收集、使用及處理相關資料。
         </p>
@@ -55,7 +56,7 @@ export default function PrivacyPage() {
 
         <h2 className="mt-10 border-t border-[#E4E4E7] pt-8 text-xl font-bold">5. 資料保留與刪除要求</h2>
         <p className="mt-4 text-base leading-relaxed">
-          對話、留言及預約紀錄會保留於系統資料庫內，直至由所屬商戶刪除、相關組織帳戶移除（連帶清除關聯紀錄），或閣下向我們提出資料刪除請求並經核實處理為止（目前系統尚未啟用自動定期清除排程）。
+          Orai 系統一般於對話結束後 60 日清除逐字稿、回覆及摘要等文字內容，於留言結案後 60 日清除留言，並於預約日期及結案日期兩者中較後者起計 180 日清除已結案預約。如相關渠道有儲存 WhatsApp 語音檔，語音檔一般於 30 日後清除。未結案的留言和預約會保留供商戶跟進。閣下亦可透過下方聯絡方式提出刪除請求。
         </p>
 
         <h2 className="mt-10 border-t border-[#E4E4E7] pt-8 text-xl font-bold">6. 查閱、更正及刪除聯絡方式</h2>

@@ -1,0 +1,318 @@
+.orai-site-brand > span {
+  display: none;
+}
+
+.orai-site-logo {
+  display: block;
+  width: clamp(72px, 6.5vw, 88px);
+  height: auto;
+  margin-top: -3px;
+}
+
+.orai-site-header {
+  border-color: #e5e5ea;
+}
+
+.orai-site:has(#page-home.page-view-active) .orai-site-header {
+  background: #fff;
+  color: #19191e;
+}
+
+.orai-site:has(#page-home.page-view-active) .orai-site-header :is(.nav-tab-btn, [id^="mobile-tab-"]) {
+  color: #19191e;
+  background: transparent;
+}
+
+.orai-site:has(#page-home.page-view-active) .orai-site-header [id^="mobile-tab-"][aria-current] {
+  background: #ededf2;
+}
+
+.orai-site:has(#page-home.page-view-active) .orai-site-header #nav-active-indicator {
+  background: #19191e;
+}
+
+.orai-site:has(#page-home.page-view-active) .orai-site-header > div:last-child {
+  background: #fff;
+  border-color: #e5e5ea;
+}
+
+.orai-home-front {
+  --orai-home-content: min(86%, 1380px);
+  overflow: hidden;
+  background: #fff;
+  color: #151518;
+  padding-bottom: clamp(54px, 6vw, 100px);
+}
+
+.orai-home-front ::selection {
+  background: #ded8fb;
+  color: #191526;
+}
+
+.orai-home-front :focus-visible {
+  outline: 3px solid #9b82f0;
+  outline-offset: 4px;
+}
+
+.orai-home-copy {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  align-items: center;
+  gap: 4%;
+  width: var(--orai-home-content);
+  margin-inline: auto;
+  padding-top: clamp(56px, 9svh, 122px);
+}
+
+.orai-home-copy h1 {
+  color: #151518;
+  font-size: clamp(46px, 6vw, 98px);
+  font-weight: 600;
+  line-height: 1.23;
+  letter-spacing: -.035em;
+}
+
+.orai-home-copy h1 span {
+  color: #656571;
+}
+
+.orai-home-copy p {
+  margin-bottom: 26px;
+  color: #484852;
+  font-size: clamp(17px, 1.5vw, 24px);
+  line-height: 1.65;
+}
+
+.orai-home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(14px, 2vw, 32px);
+}
+
+.orai-home-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 22px;
+  border-radius: 40px;
+  background: #18181d;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.orai-home-pill:hover {
+  background: #393540;
+}
+
+.orai-home-actions a {
+  padding-block: 10px;
+  text-underline-offset: 4px;
+}
+
+.orai-home-actions a:hover {
+  text-decoration: underline;
+}
+
+.orai-home-play-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.orai-home-play-bars i {
+  width: 2px;
+  height: 8px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.orai-home-play-bars i:nth-child(2n) { height: 15px; }
+.orai-home-play-bars i:nth-child(3) { height: 21px; }
+
+.orai-home-wave {
+  width: 100%;
+  height: clamp(350px, min(37vw, 56svh), 680px);
+  margin-top: -2vw;
+  opacity: .78;
+  pointer-events: none;
+}
+
+.orai-home-features {
+  display: flex;
+  gap: 16px;
+  width: var(--orai-home-content);
+  margin: clamp(30px, 4vw, 76px) auto 0;
+  scroll-margin-top: 128px;
+}
+
+.orai-home-tile {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1 1 0;
+  align-items: end;
+  min-width: 0;
+  min-height: 410px;
+  padding: 22px;
+  border-radius: 18px;
+  overflow: hidden;
+  color: white;
+  background: #191923 center / cover;
+  text-align: left;
+  cursor: pointer;
+  transition: flex-grow .42s cubic-bezier(.2, .75, .25, 1);
+}
+
+.orai-home-tile[aria-expanded="true"] {
+  flex-grow: 2.6;
+}
+
+.orai-home-tile::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, #090b1720 15%, #090b1755 45%, #070911ef 84%, #070911);
+  content: "";
+}
+
+.orai-home-tile:focus-visible {
+  outline-offset: -5px;
+}
+
+.orai-home-tile-caption > span:first-child {
+  display: inline-block;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: #15151d;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.orai-home-tile:nth-child(2) .orai-home-tile-caption > span:first-child { background: #006e57; }
+.orai-home-tile:nth-child(3) .orai-home-tile-caption > span:first-child { background: #006595; }
+.orai-home-tile:nth-child(4) .orai-home-tile-caption > span:first-child { background: #573ab0; }
+
+.orai-home-tile-caption strong {
+  display: block;
+  margin-top: 8px;
+  font-size: clamp(20px, 1.8vw, 29px);
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.orai-home-tile-detail:not([hidden]) {
+  display: block;
+  margin-top: 10px;
+  color: #efeff9;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.orai-home-samples {
+  inset: 0;
+  width: min(440px, 92vw);
+  margin: auto;
+  padding: 30px;
+  border-radius: 20px;
+  background: #fff;
+  color: #191721;
+  box-shadow: 0 24px 80px #07112640;
+}
+
+.orai-home-samples::backdrop {
+  background: #090912aa;
+  backdrop-filter: blur(5px);
+}
+
+.orai-home-samples h2 {
+  margin: 0 34px 16px 0;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.orai-home-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+  font-size: 24px;
+}
+
+.orai-home-languages {
+  display: flex;
+  gap: 6px;
+}
+
+.orai-home-languages button {
+  flex: 1;
+  padding: 10px 0;
+  border-radius: 8px;
+  background: #f0edf9;
+  cursor: pointer;
+}
+
+.orai-home-languages button[aria-pressed="true"] {
+  background: #28213f;
+  color: #fff;
+}
+
+.orai-home-samples audio {
+  width: 100%;
+  margin: 16px 0;
+}
+
+.orai-home-live {
+  padding: 8px 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.orai-site-footer {
+  background: #fff;
+  border-color: #e5e5ea;
+}
+
+.orai-site-footer :is(div, button, a) {
+  color: #50505c;
+}
+
+.orai-site-footer :is(button, a):hover {
+  color: #19191e;
+  text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+  .orai-home-features {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .orai-home-tile { min-height: 260px; }
+}
+
+@media (max-width: 800px) {
+  .orai-home-front { --orai-home-content: 88%; }
+
+  .orai-home-copy { display: block; padding-top: 48px; }
+  .orai-home-copy h1 { font-size: clamp(40px, 11vw, 66px); }
+  .orai-home-copy p { margin: 22px 0; font-size: clamp(15px, 3.8vw, 19px); }
+  .orai-home-pill { gap: 9px; padding: 12px 15px; }
+  .orai-home-copy-break { display: none; }
+  .orai-home-wave { height: clamp(245px, 62vw, 360px); margin-top: 0; }
+}
+
+@media (max-width: 520px) {
+  .orai-home-features { grid-template-columns: 1fr; gap: 10px; }
+  .orai-home-tile { min-height: 136px; padding: 16px; }
+  .orai-home-tile[aria-expanded="true"] { min-height: 210px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orai-home-tile { transition: none; }
+}

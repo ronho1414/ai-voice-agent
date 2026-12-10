@@ -23,7 +23,7 @@
       "url": "pricing",
       "name": "收費方案",
       "keywords": {
-        "yue": ["價錢", "收費", "套餐", "幾錢", "價目", "Starter", "Growth", "Enterprise"],
+        "yue": ["價錢", "收費", "套餐", "幾錢", "價目", "Starter", "Growth", "Business", "Enterprise"],
         "zh": ["价格", "收费", "套餐", "多少钱", "价目"],
         "en": ["pricing", "price", "plans", "how much", "package"]
       }

@@ -2,7 +2,7 @@ import { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
 
 export type SyncedCall = {
   provider_conversation_id: string; provider_agent_id: string;
-  channel: "web" | "phone"; duration_seconds: number; started_at: string;
+  channel: "web" | "phone" | "whatsapp"; duration_seconds: number; started_at: string;
   ended_at: string; summary: string; transcript: { role: string; message: string; time_in_call_secs?: number }[];
   analysis: Record<string, unknown>;
 };
@@ -10,6 +10,37 @@ const object = (v: unknown): Record<string, unknown> => {
   if (!v || typeof v !== "object" || Array.isArray(v)) throw new Error("Invalid object");
   return v as Record<string, unknown>;
 };
+const optionalObject = (v: unknown): Record<string, unknown> | null =>
+  v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+
+function detectWebhookChannel(
+  data: Record<string, unknown>,
+  metadata: Record<string, unknown>,
+): SyncedCall["channel"] {
+  const clientData = optionalObject(data.conversation_initiation_client_data);
+  const dynamicVars = optionalObject(clientData?.dynamic_variables);
+  const rawDynamicChannel =
+    typeof dynamicVars?.channel === "string" ? dynamicVars.channel.trim().toLowerCase() : "";
+  const rawSystemChannel =
+    typeof dynamicVars?.system__channel === "string" ? dynamicVars.system__channel.trim().toLowerCase() : "";
+  const whatsappConvId =
+    typeof dynamicVars?.whatsapp_conversation_id === "string"
+      ? dynamicVars.whatsapp_conversation_id.trim()
+      : "";
+
+  if (
+    metadata.whatsapp ||
+    rawDynamicChannel === "whatsapp" ||
+    rawSystemChannel === "whatsapp" ||
+    whatsappConvId.length > 0
+  ) {
+    return "whatsapp";
+  }
+  if (metadata.phone_call || rawDynamicChannel === "phone" || rawSystemChannel === "phone") {
+    return "phone";
+  }
+  return "web";
+}
 const id = (v: unknown) => {
   if (typeof v !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(v)) throw new Error("Invalid identifier");
   return v;
@@ -39,7 +70,7 @@ export function parseCall(event: unknown): SyncedCall | null {
   const summary = analysis.transcript_summary;
   if (summary !== undefined && summary !== null && (typeof summary !== "string" || summary.length > 100000)) throw new Error("Invalid summary");
   return { provider_conversation_id: id(data.conversation_id), provider_agent_id: id(data.agent_id),
-    channel: metadata.phone_call ? "phone" : "web", duration_seconds: duration,
+    channel: detectWebhookChannel(data, metadata), duration_seconds: duration,
     started_at: new Date(start * 1000).toISOString(), ended_at: new Date((start + duration) * 1000).toISOString(),
     transcript, summary: typeof summary === "string" ? summary : "", analysis: safeAnalysis };
 }
