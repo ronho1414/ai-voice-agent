@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { OraiLogo } from "@/components/brand/OraiLogo";
 
 export const metadata: Metadata = {
   title: "私隱政策｜Orai Service",
@@ -12,8 +13,8 @@ export default function PrivacyPage() {
     <main className="min-h-screen bg-[#FAFAFA] text-[#09090B]">
       <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
         <p className="text-sm font-medium text-[#09090B]">
-          <Link href="/" className="underline decoration-[#E4E4E7] underline-offset-4 hover:decoration-[#09090B]">
-            Orai Service
+          <Link href="/" aria-label="Orai Service 首頁" className="inline-flex items-center transition-opacity hover:opacity-85">
+            <OraiLogo className="h-8" priority />
           </Link>
         </p>
         <h1 className="mt-6 text-3xl font-bold tracking-tight sm:text-4xl">私隱政策（Privacy Policy）</h1>

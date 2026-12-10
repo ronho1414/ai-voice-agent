@@ -9,7 +9,7 @@ import Image from "next/image";
  * check: public/prototype/logo-dark-bg.png is near-black "or"; logo-light-bg.png
  * is near-white "or" and is kept for dark surfaces.
  */
-const WORDMARK_ON_LIGHT = "/prototype/logo-dark-bg.png";
+const WORDMARK_ON_LIGHT = "/orai-logo.png";
 
 type ViewId =
   | "overview"
@@ -513,7 +513,7 @@ export function DashboardPrototype({ initialView = "overview" }: { initialView?:
     <div data-prototype="dashboard" className="prototype-shell fixed inset-0 flex overflow-hidden bg-white text-[13px] text-[#20293B]">
       <style>{`
         nextjs-portal{display:none !important}
-        .prototype-shell{--mark-h:36px;--mark-w:calc(var(--mark-h) * 2400 / 1130);--mark-o:calc(var(--mark-h) * 868 / 1130);--mark-cx:calc(var(--mark-h) * 434 / 1130)}
+        .prototype-shell{--mark-h:36px;--mark-w:calc(var(--mark-h) * 559 / 270);--mark-o:calc(var(--mark-h) * 204 / 270);--mark-cx:calc(var(--mark-h) * 102 / 270)}
         .orai-logo-reveal{position:absolute;top:0;left:calc(50% - var(--mark-cx));height:var(--mark-h);width:var(--mark-o);overflow:hidden;transition:left 350ms cubic-bezier(0.4, 0, 0.2, 1),width 350ms cubic-bezier(0.4, 0, 0.2, 1)}
         .orai-logo-slot:hover .orai-logo-reveal,.orai-logo-slot:focus-within .orai-logo-reveal{left:calc(50% - var(--mark-w) / 2);width:var(--mark-w)}
         .orai-logo-img{display:block;height:var(--mark-h) !important;width:var(--mark-w) !important;max-width:none !important}
@@ -524,9 +524,9 @@ export function DashboardPrototype({ initialView = "overview" }: { initialView?:
           <div className="orai-logo-reveal">
             <Image
               src={WORDMARK_ON_LIGHT}
-              alt="orai"
-              width={2400}
-              height={1130}
+              alt="Orai Service"
+              width={559}
+              height={270}
               priority
               unoptimized
               className="orai-logo-img"

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback, type ChangeEvent, type FormEvent } from "react";
-import Image from "next/image";
+import { OraiLogo } from "@/components/brand/OraiLogo";
 import { BEAUTY_WINDOWS } from "@/lib/beauty/catalog";
 import type {
   Conversation,
@@ -589,15 +589,7 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#F0F3F8] p-4 text-[13px] text-[#20293B]">
         <div className="w-full max-w-md rounded-md border border-[#E0E4EB] bg-white p-6">
-          <Image
-            src="/prototype/logo-dark-bg.png"
-            alt="orai"
-            width={2400}
-            height={1130}
-            priority
-            unoptimized
-            className="mb-5 h-9 w-auto"
-          />
+          <OraiLogo className="mb-5 h-9" alt="Orai Service" priority />
 
           <h1 className="text-[15px] font-semibold">商戶管理登入</h1>
           <p className="mt-1 text-[12px] leading-5 text-[#657084]">
@@ -673,7 +665,7 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
     <div className="prototype-shell fixed inset-0 flex flex-col overflow-hidden bg-white text-[13px] text-[#20293B] lg:flex-row">
       <nav aria-label="功能導航" className="relative z-30 flex h-16 w-full shrink-0 flex-row items-center overflow-x-auto bg-[#F0F3F8] px-2 lg:h-full lg:w-[144px] lg:flex-col lg:items-stretch lg:overflow-visible lg:py-2.5">
         <div className="hidden h-9 w-full shrink-0 items-center justify-center lg:mb-7 lg:flex">
-          <Image src="/prototype/logo-dark-bg.png" alt="orai" width={2400} height={1130} priority unoptimized className="h-9 w-auto" />
+          <OraiLogo className="h-9" alt="Orai Service" priority />
         </div>
         <div className="flex flex-row gap-0.5 lg:flex-col">
           {visibleNav.map((item) => {

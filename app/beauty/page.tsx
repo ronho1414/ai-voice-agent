@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { OraiLogo } from "@/components/brand/OraiLogo";
 import { BeautyBookingForm } from "@/components/beauty/BeautyBookingForm";
 import { ServiceBookingLink } from "@/components/beauty/ServiceBookingLink";
 import { BEAUTY_SERVICES } from "@/lib/beauty/catalog";
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "Orai Beauty｜把時間，留給自�
 
 export default function BeautyPage() {
   return <main className="beauty-page">
-    <div className="beauty-demo-bar">ORAI SERVICE 示範商戶網站 <span>療程、價錢及店舖資料均為虛構，請只使用測試資料。</span></div>
+    <div className="beauty-demo-bar"><OraiLogo className="beauty-demo-logo" alt="Orai Service" /> 示範商戶網站 <span>療程、價錢及店舖資料均為虛構，請只使用測試資料。</span></div>
     <header className="beauty-nav"><a className="beauty-wordmark" href="/beauty">orai<span>BEAUTY & WELLNESS</span></a>
       <nav aria-label="美容院網站導覽"><a href="#rituals">我們的療程</a><a href="#space">關於空間</a><a href="#visit">到訪我們</a></nav>
       <a href="#booking" className="beauty-nav-book">預約一段好時光</a></header>

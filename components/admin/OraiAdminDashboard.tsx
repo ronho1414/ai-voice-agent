@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, type FormEvent } from "react";
+import { OraiLogo } from "@/components/brand/OraiLogo";
 import type { Organization, SuperAdminOverview } from "@/lib/platform/types";
 import {
   AdminChangeRequestsPanel,
@@ -507,11 +508,8 @@ export function OraiAdminDashboard() {
     return (
       <main className="min-h-screen flex items-center justify-center bg-[#F4F4F5] p-4 text-[#09090B]">
         <div className="w-full max-w-md bg-white border border-[#E4E4E7] rounded-3xl p-8 shadow-stripe-md">
-          <div className="flex items-center gap-2 mb-6">
-            <span className="w-8 h-8 rounded-lg bg-[#09090B] text-white flex items-center justify-center font-extrabold text-sm">
-              O
-            </span>
-            <span className="font-extrabold text-lg tracking-tight">Orai Service</span>
+          <div className="mb-6">
+            <OraiLogo className="h-9" priority />
           </div>
 
           <h1 className="text-2xl font-extrabold tracking-tight">Orai 管理員總後台</h1>
@@ -571,16 +569,9 @@ export function OraiAdminDashboard() {
     <div className="min-h-screen bg-[#FAFAFA] flex flex-col md:flex-row text-[#09090B]">
       {/* Sidebar */}
       <aside className="w-full md:w-64 bg-white border-r border-[#E4E4E7] flex flex-col shrink-0">
-        <div className="p-6 border-b border-[#E4E4E7] flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-lg bg-[#09090B] text-white flex items-center justify-center font-extrabold text-sm">
-              O
-            </span>
-            <div>
-              <div className="font-extrabold text-base tracking-tight leading-none">Orai Service</div>
-              <div className="text-[11px] font-semibold text-[#71717A] mt-0.5">Admin Platform</div>
-            </div>
-          </div>
+        <div className="p-6 border-b border-[#E4E4E7]">
+          <OraiLogo className="h-8" priority />
+          <div className="text-[11px] font-semibold text-[#71717A] mt-1.5">Admin Platform</div>
         </div>
 
         <nav className="p-4 space-y-1 flex-1">

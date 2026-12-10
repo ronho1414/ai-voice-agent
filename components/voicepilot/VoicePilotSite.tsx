@@ -18,7 +18,7 @@ const pricingStart = VOICEPILOT_MARKUP.indexOf('<div id="page-pricing"');
 const aboutStart = VOICEPILOT_MARKUP.indexOf('<div id="page-about"');
 const siteHeader = VOICEPILOT_MARKUP.slice(0, homeStart)
   .replace('<header class="', '<header class="orai-site-header ')
-  .replace('cursor-pointer text-left">', 'cursor-pointer text-left orai-site-brand"><img class="orai-site-logo" src="/prototype/logo-dark-bg.png" width="76" alt="Orai Service">');
+  .replace('cursor-pointer text-left">', 'cursor-pointer text-left orai-site-brand"><img class="orai-site-logo" src="/orai-logo.png" width="559" height="270" alt="Orai Service">');
 // The new homepage has its own service overview. Keep the full standards grid
 // available on About, immediately after the company introduction.
 const pillarsHeading = VOICEPILOT_MARKUP.indexOf("OUR CORE PILLARS");
@@ -29,7 +29,7 @@ const pillars = VOICEPILOT_MARKUP.slice(pillarsStart, metricsStart)
 const advantagesPage = VOICEPILOT_MARKUP.slice(advantagesStart, pricingStart);
 const aboutAndFooter = VOICEPILOT_MARKUP.slice(aboutStart)
   .replace('<footer class="', pillars + '</div><footer class="orai-site-footer ')
-  .replace('<span>Orai service</span>\n        <span class="text-slate-300">|</span>', '<a href="/" aria-label="Orai 首頁"><img width="110" src="/prototype/logo-dark-bg.png" alt="Orai"></a>');
+  .replace('<span>Orai service</span>\n        <span class="text-slate-300">|</span>', '<a href="/" aria-label="Orai Service 首頁" class="inline-flex items-center transition-opacity hover:opacity-85"><img width="559" height="270" class="h-7 w-auto object-contain -mt-0.5" src="/orai-logo.png" alt="Orai Service"></a>');
 
 declare global {
   interface Window {

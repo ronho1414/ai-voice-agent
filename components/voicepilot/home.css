@@ -1,5 +1,12 @@
-.orai-site-logo {
+.orai-site-brand > span {
   display: none;
+}
+
+.orai-site-logo {
+  display: block;
+  width: clamp(72px, 6.5vw, 88px);
+  height: auto;
+  margin-top: -3px;
 }
 
 .orai-site-header {
@@ -9,16 +16,6 @@
 .orai-site:has(#page-home.page-view-active) .orai-site-header {
   background: #fff;
   color: #19191e;
-}
-
-.orai-site:has(#page-home.page-view-active) .orai-site-brand > span {
-  display: none;
-}
-
-.orai-site:has(#page-home.page-view-active) .orai-site-logo {
-  display: block;
-  width: clamp(64px, 6vw, 77px);
-  height: auto;
 }
 
 .orai-site:has(#page-home.page-view-active) .orai-site-header :is(.nav-tab-btn, [id^="mobile-tab-"]) {
