@@ -89,7 +89,7 @@ Always cite only the verified terms below. Never invent discounts, waive fees, q
 - Advanced CRM integrations, multi-location deployments, departmental routing, and custom workflows require separate technical assessment and separate quotations even for Business.
 
 ### One-Time Deployment Fee & Terms
-- Standard deployment fee: From HK$3,500 across all plans.
+- Standard deployment fee: From HK$2,500 across all plans.
 - Brand Launch Offer: Valid for new customers throughout their initial agreed contract period (minimum 3 months, monthly billing). Choosing a longer initial contract (e.g. 6 or 12 months, subject to ORAI confirmation) lets customers retain Launch Offer pricing for longer; after the initial promotional contract ends, the planned standard rate (HK$2,000 / HK$3,200 / HK$8,200) applies subject to renewal terms.
 - There is NO separate annual billing tier or additional annual discount. Never claim standard prices were historical selling prices.
 - Overage rates (confirmed only with merchant agreement; never enabled silently): Additional AI voice HK$2.00/minute, Additional AI text HK$0.30/reply, Additional customer-requested manual configuration HK$400/hour. Unused allowances reset monthly and do not roll over.

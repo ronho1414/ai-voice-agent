@@ -10,7 +10,7 @@ import {
   type OveragePolicy,
   type SubscriptionStatus,
 } from "@/lib/platform/usage-metering";
-import { getLaunchPromotionConfig, OVERAGE_RATES, PRICING_PLANS, PRICING_TIER_VERSION } from "@/lib/pricing/catalog";
+import { DEPLOYMENT_FEE_SPEC, getLaunchPromotionConfig, OVERAGE_RATES, PRICING_PLANS, PRICING_TIER_VERSION } from "@/lib/pricing/catalog";
 
 const VALID_PLAN_IDS = new Set(["starter", "growth", "business", "custom"]);
 const VALID_DEPLOY_STATUS = new Set<DeploymentFeeStatus>(["pending", "invoiced", "paid", "waived", "custom"]);
@@ -148,7 +148,7 @@ async function handlePUT(request: Request) {
     contracted_monthly_price_hkd: toNonNegInt(body.contractedMonthlyPriceHkd, 0),
     standard_monthly_price_hkd: toNonNegInt(body.standardMonthlyPriceHkd, 0),
     launch_offer_applied: Boolean(body.launchOfferApplied),
-    deployment_fee_hkd: toNonNegInt(body.deploymentFeeHkd, 3500),
+    deployment_fee_hkd: toNonNegInt(body.deploymentFeeHkd, DEPLOYMENT_FEE_SPEC.startingFeeHkd),
     deployment_fee_status: deploymentFeeStatus,
     included_voice_minutes: toNonNegInt(body.includedVoiceMinutes, 0),
     included_text_replies: toNonNegInt(body.includedTextReplies, 0),

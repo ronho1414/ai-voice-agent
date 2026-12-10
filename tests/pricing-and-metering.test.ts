@@ -74,7 +74,7 @@ test("centralized pricing catalog enforces approved HKD pricing, offer policy, a
     assert.ok(row.starter.text["zh-HK"] && row.growth.text["zh-HK"] && row.business.text["zh-HK"]);
   }
 
-  assert.equal(DEPLOYMENT_FEE_SPEC.startingFeeHkd, 3500);
+  assert.equal(DEPLOYMENT_FEE_SPEC.startingFeeHkd, 2500);
   assert.equal(OVERAGE_RATES.voicePerMinuteHkd, 2);
   assert.equal(OVERAGE_RATES.textPerReplyHkd, 0.3);
   assert.equal(OVERAGE_RATES.configPerHourHkd, 400);
@@ -110,9 +110,12 @@ test("centralized pricing catalog enforces approved HKD pricing, offer policy, a
     assert.equal(text.includes("8,000"), false);
     assert.equal(text.includes("8000"), false);
   }
-  for (const text of [kb, handbook, agentDoc]) {
+  for (const text of [kb, handbook, agentDoc, prompt]) {
     assert.equal(text.includes("2,680"), false);
     assert.equal(text.includes("2680"), false);
+    assert.equal(text.includes("3,500"), false);
+    assert.equal(text.includes("3500"), false);
+    assert.equal(text.includes("HK$2,500"), true);
   }
   assert.equal(auditDoc.includes("2,880"), true);
   assert.equal(handbook.includes("HK$2,880"), true);

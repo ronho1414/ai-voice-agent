@@ -7,9 +7,9 @@ const LANGUAGE_RULE: Record<Lang, string> = {
 };
 
 const PRICE_REPLY: Record<Lang, string> = {
-  yue: "呢個價錢我份資料冇寫，我會幫你記錄低，再由團隊跟進。我哋標準月費方案有 Starter、Growth 同 Business，品牌推出優惠期內月費由 HK$1,680 起，另加 HK$3,500 起一次性部署費。",
-  zh: "这个价格我的资料里没有，我会记下，再由团队跟进。我们标准月费方案包括 Starter、Growth 和 Business，品牌上线优惠期内月费由 HK$1,680 起，另加 HK$3,500 起一次性部署费。",
-  en: "That specific price is not in my notes. I'll record it and have the team follow up. Our Launch Offer monthly plans—Starter, Growth, and Business—start from HK$1,680 per month plus a one-time deployment fee from HK$3,500.",
+  yue: "呢個價錢我份資料冇寫，我會幫你記錄低，再由團隊跟進。我哋標準月費方案有 Starter、Growth 同 Business，品牌推出優惠期內月費由 HK$1,680 起，另加 HK$2,500 起一次性部署費。",
+  zh: "这个价格我的资料里没有，我会记下，再由团队跟进。我们标准月费方案包括 Starter、Growth 和 Business，品牌上线优惠期内月费由 HK$1,680 起，另加 HK$2,500 起一次性部署费。",
+  en: "That specific price is not in my notes. I'll record it and have the team follow up. Our Launch Offer monthly plans—Starter, Growth, and Business—start from HK$1,680 per month plus a one-time deployment fee from HK$2,500.",
 };
 
 const UNKNOWN_REPLY: Record<Lang, string> = {

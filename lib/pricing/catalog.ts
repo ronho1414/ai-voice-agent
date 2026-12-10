@@ -381,11 +381,11 @@ export const PRICING_PLANS: readonly PricingPlan[] = [
 ] as const;
 
 export const DEPLOYMENT_FEE_SPEC: DeploymentFeeSpec = {
-  startingFeeHkd: 3500,
+  startingFeeHkd: 2500,
   title: {
-    "zh-HK": "一次性部署費 HK$3,500 起 · 最低首次合約期 3 個月（按月計費）",
-    "zh-CN": "一次性部署费 HK$3,500 起 · 最低首次合约期 3 个月（按月计费）",
-    en: "One-time deployment fee from HK$3,500 · Minimum 3-month initial contract (monthly billing)",
+    "zh-HK": "一次性部署費 HK$2,500 起 · 最低首次合約期 3 個月（按月計費）",
+    "zh-CN": "一次性部署费 HK$2,500 起 · 最低首次合约期 3 个月（按月计费）",
+    en: "One-time deployment fee from HK$2,500 · Minimum 3-month initial contract (monthly billing)",
   },
   summary: {
     "zh-HK": "標準部署涵蓋專屬 AI 專員設定、商戶資料及初始知識庫配置、所選渠道接駁及測試準備；進階 CRM 串接、多分店及客製工作流程需經技術評估後另行報價。",
@@ -702,16 +702,16 @@ export const PRICING_FAQS: readonly PricingFaqItem[] = [
   {
     id: "deployment_scope",
     question: {
-      "zh-HK": "1. 一次性部署費（HK$3,500 起）包括什麼內容？",
-      "zh-CN": "1. 一次性部署费（HK$3,500 起）包含哪些内容？",
-      en: "1. What does the one-time deployment fee (from HK$3,500) include?",
+      "zh-HK": "1. 一次性部署費（HK$2,500 起）包括什麼內容？",
+      "zh-CN": "1. 一次性部署费（HK$2,500 起）包含哪些内容？",
+      en: "1. What does the one-time deployment fee (from HK$2,500) include?",
     },
     answer: {
       "zh-HK":
-        "標準部署費由 HK$3,500 起（全部三個方案均適用），包括專屬 AI 專員建立、商戶基本資料與營業規則配置、初始知識庫設定、所選方案涵蓋之標準渠道接駁、AI 聲線與指定語言配置（廣東話／雙語／三語）、初始商業接待工作流配置，以及上線前測試準備。如涉及進階 CRM 串接、額外分店、部門轉接或 Concierge 客製方案，將另行作技術評估及報價。",
+        "標準部署費由 HK$2,500 起（全部三個方案均適用），包括專屬 AI 專員建立、商戶基本資料與營業規則配置、初始知識庫設定、所選方案涵蓋之標準渠道接駁、AI 聲線與指定語言配置（廣東話／雙語／三語）、初始商業接待工作流配置，以及上線前測試準備。如涉及進階 CRM 串接、額外分店、部門轉接或 Concierge 客製方案，將另行作技術評估及報價。",
       "zh-CN":
-        "标准部署费由 HK$3,500 起（全部三个方案适用），包含专属 AI 专员建立、商户基本资料与营业规则配置、初始知识库设定、所选方案支持渠道对接、AI 声线及指定语言配置、初始工作流配置及上线前测试。如涉及进阶 CRM 对接、额外分店或 Concierge 定制方案，将另行评估及报价。",
-      en: "Standard deployment starts at HK$3,500 across all plans and covers dedicated AI agent setup, business profile configuration, initial knowledge base setup, plan-approved channel integration, voice & selected language tuning, initial workflow setup, and launch testing. Advanced CRM integrations, multi-location deployments, departmental routing, and Concierge projects are assessed and quoted separately.",
+        "标准部署费由 HK$2,500 起（全部三个方案适用），包含专属 AI 专员建立、商户基本资料与营业规则配置、初始知识库设定、所选方案支持渠道对接、AI 声线及指定语言配置、初始工作流配置及上线前测试。如涉及进阶 CRM 对接、额外分店或 Concierge 定制方案，将另行评估及报价。",
+      en: "Standard deployment starts at HK$2,500 across all plans and covers dedicated AI agent setup, business profile configuration, initial knowledge base setup, plan-approved channel integration, voice & selected language tuning, initial workflow setup, and launch testing. Advanced CRM integrations, multi-location deployments, departmental routing, and Concierge projects are assessed and quoted separately.",
     },
   },
   {
@@ -813,9 +813,9 @@ export const PRICING_FAQS: readonly PricingFaqItem[] = [
     },
     answer: {
       "zh-HK":
-        "方案月費與 HK$3,500 起標準部署費涵蓋對應計劃內的基礎渠道配置。若商戶需要進階 CRM 串接、多分店設定、跨部門轉接、特別電話線路、額外 +852 電話號碼租用、國際長途通話或付費 WhatsApp Business 範本訊息，可能涉及額外費用，所有適用項目均會經技術評估並於啟用前與貴司確認。",
+        "方案月費與 HK$2,500 起標準部署費涵蓋對應計劃內的基礎渠道配置。若商戶需要進階 CRM 串接、多分店設定、跨部門轉接、特別電話線路、額外 +852 電話號碼租用、國際長途通話或付費 WhatsApp Business 範本訊息，可能涉及額外費用，所有適用項目均會經技術評估並於啟用前與貴司確認。",
       "zh-CN":
-        "方案月费与 HK$3,500 起标准部署费涵盖对应计划内的基础渠道配置。若需进阶 CRM 对接、多门店设定、跨部门转接、特别电话线路、额外号码租赁、国际长途或付费 WhatsApp 模板消息，可能涉及额外费用，均会于评估及启用前确认。",
+        "方案月费与 HK$2,500 起标准部署费涵盖对应计划内的基础渠道配置。若需进阶 CRM 对接、多门店设定、跨部门转接、特别电话线路、额外号码租赁、国际长途或付费 WhatsApp 模板消息，可能涉及额外费用，均会于评估及启用前确认。",
       en: "Advanced CRM integrations, multi-location deployments, departmental routing, custom workflows, special telephony lines, extra phone number rentals, international calls, and paid WhatsApp templates are subject to technical assessment and separate confirmation before activation.",
     },
   },
