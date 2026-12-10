@@ -740,7 +740,7 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
             </div>
           </div>
         </header>
-      <main className={tab === "whatsapp" ? "min-h-0 flex-1 overflow-hidden" : tab === "overview" ? "min-h-0 flex-1 overflow-y-auto bg-[#F7F8FA] p-4 sm:p-5" : "min-h-0 flex-1 overflow-y-auto bg-white p-5"}>
+      <main className={tab === "whatsapp" ? "min-h-0 flex-1 overflow-hidden" : tab === "overview" ? "min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-[#F7F8FA] p-4 sm:p-5" : "min-h-0 min-w-0 flex-1 overflow-y-auto bg-white p-5"}>
         {error && (
           <div className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
             {error}
@@ -782,12 +782,12 @@ export function CustomerDashboard({ whatsappTextInboxEnabled = false }: { whatsa
             { id: "all", label: "全部", count: conversations.length },
             { id: "phone", label: "電話通話", count: phoneCount, dot: "#20293B" },
             { id: "whatsapp", label: "WhatsApp 訊息", count: whatsappCount, dot: "#25B879" },
-            { id: "web", label: "網頁對話", count: webCount, dot: "#2563EB" },
+            { id: "web", label: "網頁對話", count: webCount, dot: "#0284C7" },
           ];
           const badgeMeta = (channel: Conversation["channel"]) => {
             if (channel === "phone") return { label: "電話", dot: "#20293B", chip: "bg-[#F0F3F8] text-[#20293B]" };
             if (channel === "whatsapp") return { label: "WhatsApp", dot: "#25B879", chip: "bg-[#E8F8F0] text-[#178A55]" };
-            return { label: "網頁", dot: "#2563EB", chip: "bg-[#E3EDFC] text-[#2563EB]" };
+            return { label: "網頁", dot: "#0284C7", chip: "bg-[#E0F2FE] text-[#0369A1]" };
           };
 
           return (

@@ -78,13 +78,38 @@ function defaultChannelTitle(channel: Conversation["channel"]): string {
   return "網頁對話查詢";
 }
 
-function seriesBarClass(series: SeriesKey): string {
-  if (series === "phone") return "bg-[#20293B]";
-  if (series === "whatsapp") return "bg-[#25B879]";
-  if (series === "web") return "bg-[#0284C7]";
-  if (series === "appointments") return "bg-[#4F46E5]";
-  return "bg-[#2563EB]";
-}
+type ChannelKind = "phone" | "whatsapp" | "web" | "appointments";
+
+const CHANNEL_META: Record<
+  ChannelKind,
+  { label: string; dot: string; activeDot?: string; barClass: string; pillClass: string }
+> = {
+  phone: {
+    label: "電話",
+    dot: "#20293B",
+    activeDot: "#94A3B8",
+    barClass: "bg-[#20293B]",
+    pillClass: "bg-[#F0F3F8] text-[#20293B]",
+  },
+  whatsapp: {
+    label: "WhatsApp",
+    dot: "#25B879",
+    barClass: "bg-[#25B879]",
+    pillClass: "bg-[#E8F8F0] text-[#178A55]",
+  },
+  web: {
+    label: "網頁",
+    dot: "#0284C7",
+    barClass: "bg-[#0284C7]",
+    pillClass: "bg-[#E0F2FE] text-[#0369A1]",
+  },
+  appointments: {
+    label: "預約",
+    dot: "#6366F1",
+    barClass: "bg-[#6366F1]",
+    pillClass: "bg-[#EEF2FF] text-[#4338CA]",
+  },
+};
 
 function appointmentStatus(status: Appointment["status"]): { label: string; done: boolean } {
   if (status === "confirmed" || status === "completed") return { label: "已完成", done: true };
@@ -187,10 +212,10 @@ export function CustomerOverviewPanel({
       const state = callStatus(item.status);
       return {
         id: `call-${item.id}`,
-        kind: item.channel as ActivityFilter,
+        kind: item.channel as ChannelKind,
         title: item.detected_intent || defaultChannelTitle(item.channel),
         detail: item.summary || item.caller_name || `${channelLabel(item.channel)}紀錄`,
-        when: `${channelLabel(item.channel)} · ${clockLabel(item.created_at)}`,
+        time: clockLabel(item.created_at),
         at: Date.parse(item.created_at) || 0,
         status: state.label,
         done: state.done,
@@ -200,10 +225,10 @@ export function CustomerOverviewPanel({
       const state = appointmentStatus(item.status);
       return {
         id: `appt-${item.id}`,
-        kind: "appointments" as const,
+        kind: "appointments" as ChannelKind,
         title: item.service_name || "預約",
         detail: item.customer_name || "預約紀錄",
-        when: `預約 · ${clockLabel(item.created_at)}`,
+        time: clockLabel(item.created_at),
         at: Date.parse(item.created_at) || 0,
         status: state.label,
         done: state.done,
@@ -217,7 +242,7 @@ export function CustomerOverviewPanel({
   const agentOn = overview?.agentStatus === "active";
 
   return (
-    <div className="space-y-4 text-[#20293B]">
+    <div className="min-w-0 max-w-full space-y-4 text-[#20293B]">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -240,7 +265,7 @@ export function CustomerOverviewPanel({
       </header>
 
       <div className="grid gap-3 lg:grid-cols-3">
-        <article className="rounded-xl border border-[#E0E4EB] bg-white p-4">
+        <article className="min-w-0 rounded-xl border border-[#E0E4EB] bg-white p-4">
           <div className="flex items-center justify-between text-[12px] text-[#657084]">
             <span>本月接待互動</span>
             <span className="grid h-7 w-7 place-items-center rounded-full bg-[#F7F8FA] text-[#20293B]">☎</span>
@@ -263,7 +288,7 @@ export function CustomerOverviewPanel({
       </div>
 
       {billingPlan ? (
-        <section aria-label="方案與本月用量" className="rounded-xl border border-[#E0E4EB] bg-white p-4">
+        <section aria-label="方案與本月用量" className="min-w-0 rounded-xl border border-[#E0E4EB] bg-white p-4">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E0E4EB] pb-3">
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -462,8 +487,8 @@ export function CustomerOverviewPanel({
         </section>
       ) : null}
 
-      <div className="grid gap-3 xl:grid-cols-[1.4fr_1fr]">
-        <section className="rounded-xl border border-[#E0E4EB] bg-white p-4">
+      <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <section className="min-w-0 rounded-xl border border-[#E0E4EB] bg-white p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h3 className="text-[15px] font-semibold">每日接待與預約趨勢</h3>
@@ -472,10 +497,17 @@ export function CustomerOverviewPanel({
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex flex-wrap rounded-full bg-[#F7F8FA] p-0.5 text-[11px]">
                 <Toggle on={series === "all"} onClick={() => setSeries("all")}>全部</Toggle>
-                <Toggle on={series === "phone"} onClick={() => setSeries("phone")}>電話通話</Toggle>
-                <Toggle on={series === "whatsapp"} onClick={() => setSeries("whatsapp")}>WhatsApp</Toggle>
-                <Toggle on={series === "web"} onClick={() => setSeries("web")}>網頁對話</Toggle>
-                <Toggle on={series === "appointments"} onClick={() => setSeries("appointments")}>預約請求</Toggle>
+                <Toggle
+                  on={series === "phone"}
+                  onClick={() => setSeries("phone")}
+                  dotColor={CHANNEL_META.phone.dot}
+                  activeDotColor={CHANNEL_META.phone.activeDot}
+                >
+                  電話通話
+                </Toggle>
+                <Toggle on={series === "whatsapp"} onClick={() => setSeries("whatsapp")} dotColor={CHANNEL_META.whatsapp.dot}>WhatsApp</Toggle>
+                <Toggle on={series === "web"} onClick={() => setSeries("web")} dotColor={CHANNEL_META.web.dot}>網頁對話</Toggle>
+                <Toggle on={series === "appointments"} onClick={() => setSeries("appointments")} dotColor={CHANNEL_META.appointments.dot}>預約請求</Toggle>
               </div>
               <div className="flex rounded-full border border-[#E0E4EB] p-0.5 text-[11px]">
                 <Toggle on={range === 7} onClick={() => setRange(7)}>7 日</Toggle>
@@ -485,18 +517,74 @@ export function CustomerOverviewPanel({
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[12px]">
             <span className="rounded-full border border-[#E0E4EB] px-2 py-1">● {weekdayLabel(activeDay)}</span>
-            <span className="text-[#657084]">電話 {active.phone} · WhatsApp {active.whatsapp} · 網頁 {active.web} · 預約 {active.appointments} · 時長 {activeSeconds} 分</span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[#657084]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-[#20293B]" />電話 {active.phone}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-[#25B879]" />WhatsApp {active.whatsapp}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-[#0284C7]" />網頁 {active.web}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-[#6366F1]" />預約 {active.appointments}
+              </span>
+              <span>· 時長 {activeSeconds} 分</span>
+            </div>
           </div>
           <div className="mt-4 flex h-44 items-end gap-2 border-b border-[#E0E4EB] px-1">
             {bars.map((item) => {
+              const titleText = `${weekdayLabel(item.key)}：電話 ${item.phone} · WhatsApp ${item.whatsapp} · 網頁 ${item.web} · 預約 ${item.appointments}`;
+              if (series === "all") {
+                const totalHeight = item.all === 0 ? 0 : Math.max(12, Math.round((item.all / max) * 150));
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    title={titleText}
+                    onClick={() => setSelectedDay(item.key)}
+                    className="group flex h-full flex-1 flex-col items-center justify-end"
+                  >
+                    {item.all > 0 ? (
+                      <span
+                        className={`flex w-full max-w-[48px] flex-col-reverse gap-[1px] overflow-hidden rounded-t-md bg-white transition-opacity ${
+                          item.key === activeDay ? "opacity-100 ring-1 ring-[#20293B]/15" : "opacity-80 group-hover:opacity-100"
+                        }`}
+                        style={{ height: totalHeight }}
+                      >
+                        {item.phone > 0 ? (
+                          <span className="w-full min-h-[3px] bg-[#20293B]" style={{ flexGrow: item.phone }} />
+                        ) : null}
+                        {item.whatsapp > 0 ? (
+                          <span className="w-full min-h-[3px] bg-[#25B879]" style={{ flexGrow: item.whatsapp }} />
+                        ) : null}
+                        {item.web > 0 ? (
+                          <span className="w-full min-h-[3px] bg-[#0284C7]" style={{ flexGrow: item.web }} />
+                        ) : null}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              }
               const value = item[series];
               const height = value === 0 ? 0 : Math.max(8, Math.round((value / max) * 150));
               return (
-                <button key={item.key} type="button" onClick={() => setSelectedDay(item.key)} className="flex h-full flex-1 items-end">
-                  <span
-                    className={`block w-full rounded-t ${seriesBarClass(series)} ${item.key === activeDay ? "opacity-100" : "opacity-75"}`}
-                    style={{ height }}
-                  />
+                <button
+                  key={item.key}
+                  type="button"
+                  title={titleText}
+                  onClick={() => setSelectedDay(item.key)}
+                  className="group flex h-full flex-1 flex-col items-center justify-end"
+                >
+                  {height > 0 ? (
+                    <span
+                      className={`block w-full max-w-[48px] rounded-t-md transition-opacity ${CHANNEL_META[series].barClass} ${
+                        item.key === activeDay ? "opacity-100" : "opacity-75 group-hover:opacity-100"
+                      }`}
+                      style={{ height }}
+                    />
+                  ) : null}
                 </button>
               );
             })}
@@ -508,38 +596,47 @@ export function CustomerOverviewPanel({
           </div>
         </section>
 
-        <section className="rounded-xl border border-[#E0E4EB] bg-white p-4">
+        <section className="min-w-0 overflow-hidden rounded-xl border border-[#E0E4EB] bg-white p-4">
           <div className="flex items-start justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <h3 className="text-[15px] font-semibold">即時追蹤清單</h3>
               <p className="mt-1 text-[11px] text-[#657084]">最新電話、WhatsApp、網頁查詢與預約動態</p>
             </div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#E8F8F0] px-2 py-1 text-[11px] text-[#178A55]">
+            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#E8F8F0] px-2 py-1 text-[11px] text-[#178A55]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#25B879]" />即時同步
             </span>
           </div>
-          <div className="mt-3 grid grid-cols-5 gap-1 rounded-lg bg-[#F7F8FA] p-1 text-[11px]">
+          <div className="mt-3 grid min-w-0 grid-cols-5 gap-1 rounded-lg bg-[#F7F8FA] p-1 text-[11px]">
             <Toggle on={activity === "all"} onClick={() => setActivity("all")}>全部</Toggle>
             <Toggle on={activity === "phone"} onClick={() => setActivity("phone")}>電話</Toggle>
             <Toggle on={activity === "whatsapp"} onClick={() => setActivity("whatsapp")}>WhatsApp</Toggle>
             <Toggle on={activity === "web"} onClick={() => setActivity("web")}>網頁</Toggle>
             <Toggle on={activity === "appointments"} onClick={() => setActivity("appointments")}>預約</Toggle>
           </div>
-          <div className="mt-3 space-y-2">
+          <div className="mt-3 min-w-0 space-y-2">
             {feed.length === 0 ? (
               <p className="rounded-lg border border-[#E0E4EB] px-3 py-6 text-center text-[12px] text-[#657084]">暫無通話或預約動態</p>
-            ) : feed.map((item) => (
-              <article key={item.id} className="rounded-lg border border-[#E0E4EB] px-3 py-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
+            ) : feed.map((item) => {
+              const meta = CHANNEL_META[item.kind];
+              return (
+              <article key={item.id} className="min-w-0 overflow-hidden rounded-lg border border-[#E0E4EB] px-3 py-2">
+                <div className="flex min-w-0 items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
                     <h4 className="truncate text-[13px] font-medium">{item.title}</h4>
                     <p className="truncate text-[12px] text-[#657084]">{item.detail}</p>
-                    <p className="text-[11px] text-[#657084]">{item.when}</p>
+                    <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[#657084]">
+                      <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium ${meta.pillClass}`}>
+                        <span className="h-1.5 w-1.5 rounded-full" style={{ background: meta.dot }} />
+                        {meta.label}
+                      </span>
+                      <span className="truncate">{item.time}</span>
+                    </div>
                   </div>
-                  <span className={`shrink-0 text-[11px] ${item.done ? "text-[#178A55]" : "text-[#B45309]"}`}>● {item.status}</span>
+                  <span className={`shrink-0 whitespace-nowrap text-[11px] ${item.done ? "text-[#178A55]" : "text-[#B45309]"}`}>● {item.status}</span>
                 </div>
               </article>
-            ))}
+              );
+            })}
           </div>
         </section>
       </div>
@@ -555,7 +652,7 @@ export function CustomerOverviewPanel({
 
 function StatCard({ label, value, unit, note, icon }: { label: string; value: number; unit: string; note: string; icon: "phone" | "clock" | "calendar" }) {
   return (
-    <article className="rounded-xl border border-[#E0E4EB] bg-white p-4">
+    <article className="min-w-0 rounded-xl border border-[#E0E4EB] bg-white p-4">
       <div className="flex items-center justify-between text-[12px] text-[#657084]">
         <span>{label}</span>
         <span className="grid h-7 w-7 place-items-center rounded-full bg-[#F7F8FA] text-[#20293B]">
@@ -568,18 +665,38 @@ function StatCard({ label, value, unit, note, icon }: { label: string; value: nu
   );
 }
 
-function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; children: string }) {
+function Toggle({
+  on,
+  onClick,
+  dotColor,
+  activeDotColor,
+  children,
+}: {
+  on: boolean;
+  onClick: () => void;
+  dotColor?: string;
+  activeDotColor?: string;
+  children: string;
+}) {
+  const dot = on ? activeDotColor ?? dotColor : dotColor;
   return (
-    <button type="button" onClick={onClick} className={`rounded-full px-2.5 py-1 ${on ? "bg-[#20293B] text-white" : "text-[#657084]"}`}>
-      {children}
+    <button
+      type="button"
+      onClick={onClick}
+      className={`inline-flex min-w-0 items-center justify-center gap-1.5 truncate rounded-full px-2 py-1 ${
+        on ? "bg-[#20293B] text-white" : "text-[#657084]"
+      }`}
+    >
+      {dot ? <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: dot }} /> : null}
+      <span className="truncate">{children}</span>
     </button>
   );
 }
 
 function ActionCard({ title, detail, onClick, accent = false }: { title: string; detail: string; onClick: () => void; accent?: boolean }) {
   return (
-    <button type="button" onClick={onClick} className="flex items-center justify-between gap-3 rounded-xl border border-[#E0E4EB] bg-white px-4 py-3 text-left">
-      <span>
+    <button type="button" onClick={onClick} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-[#E0E4EB] bg-white px-4 py-3 text-left">
+      <span className="min-w-0">
         <span className="block text-[13px] font-medium">{title}</span>
         <span className="mt-1 block text-[12px] text-[#657084]">{detail}</span>
       </span>
